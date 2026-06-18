@@ -28,3 +28,5 @@ SaneUnits explains the WHY behind unit confusion — why a 4TB drive shows as 3.
 ## License
 
 MIT
+
+[中文 README](./README.zh-CN.md)

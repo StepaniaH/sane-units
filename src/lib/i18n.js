@@ -62,6 +62,24 @@ const TRANSLATIONS = {
           description: "后续版本可扩展到显示和打印场景。",
           path: "/storage",
         },
+        {
+          meta: "存储容量",
+          title: "4TB 硬盘实际可用空间是多少？",
+          description: "厂商标 4TB，系统显示 3.63TB，差的去哪了？",
+          path: "/storage",
+        },
+        {
+          meta: "监控存储",
+          title: "4K 监控摄像头一天占多少硬盘？",
+          description: "按码率算存储需求，别等硬盘满了才发现。",
+          path: "/video",
+        },
+        {
+          meta: "设备电费",
+          title: "软路由 / NAS 一年电费多少？",
+          description: "7×24 运行的设备，一年下来电费可能比你想的多。",
+          path: "/power",
+        },
       ],
     },
     storage: {
@@ -146,9 +164,9 @@ const TRANSLATIONS = {
         custom: "自定义折扣适合你已经知道环境表现的情况。",
       },
       examples: {
-        movie: "约 {0} 部 8GB 高清电影",
-        episode: "约 {0} 集 1GB 1080p 剧集",
-        song: "约 {0} 首 30MB 无损音乐",
+        movie: "一部 8GB 高清电影 → 约 {0}",
+        episode: "一集 1GB 1080p 剧集 → 约 {0}",
+        song: "一首 30MB 无损音乐 → 约 {0}",
       },
     },
     video: {
@@ -184,6 +202,7 @@ const TRANSLATIONS = {
         movie: "约 {0} 部 2 小时 1080p 电影",
         episode: "约 {0} 集 45 分钟剧集",
         min4k: "约 {0} 分钟 4K 视频（按此码率）",
+        hourSize: "按此码率，1 小时视频约 {0}",
       },
     },
     power: {
@@ -219,8 +238,9 @@ const TRANSLATIONS = {
       hintPrice:
         "电价单位是 元/kWh（度）。中国居民电价约 0.5-0.6 元/kWh",
       examples: {
-        coffee: "约 {0} 杯咖啡（按 30 元/杯）",
-        netflix: "约 {0} 个月 Netflix 订阅（按 15 美元/月）",
+        kwh: "约 {0} 度电",
+        ac: "够一台 2000W 空调运行约 {0} 小时",
+        led: "够一台 10W LED 灯亮约 {0} 天",
       },
     },
     about: {
@@ -340,6 +360,24 @@ const TRANSLATIONS = {
           description: "Future versions may extend to display and print scenarios.",
           path: "/storage",
         },
+        {
+          meta: "Storage",
+          title: "How much usable space on a 4TB drive?",
+          description: "Label says 4TB, system shows 3.63TB — where did it go?",
+          path: "/storage",
+        },
+        {
+          meta: "Surveillance",
+          title: "How much storage for a 4K security camera per day?",
+          description: "Calculate storage needs by bitrate before the drive fills up.",
+          path: "/video",
+        },
+        {
+          meta: "Device Power",
+          title: "How much does a router/NAS cost per year in electricity?",
+          description: "7×24 devices can add up to more than you'd think.",
+          path: "/power",
+        },
       ],
     },
     storage: {
@@ -452,9 +490,9 @@ const TRANSLATIONS = {
           "Custom discount for when you already know your environment's performance.",
       },
       examples: {
-        movie: "~{0} 8GB HD movies",
-        episode: "~{0} 1GB 1080p episodes",
-        song: "~{0} 30MB lossless tracks",
+        movie: "One 8GB HD movie → ~{0}",
+        episode: "One 1GB 1080p episode → ~{0}",
+        song: "One 30MB lossless track → ~{0}",
       },
     },
     video: {
@@ -502,6 +540,7 @@ const TRANSLATIONS = {
         movie: "~{0} 2-hour 1080p movies",
         episode: "~{0} 45-minute episodes",
         min4k: "~{0} minutes of 4K video (at this bitrate)",
+        hourSize: "At this bitrate, 1 hour of video ≈ {0}",
       },
     },
     power: {
@@ -552,8 +591,9 @@ const TRANSLATIONS = {
       hintPrice:
         "Electricity price unit is per kWh. Typical US residential rate is $0.10-0.15/kWh",
       examples: {
-        coffee: "~{0} cups of coffee ($5 each)",
-        netflix: "~{0} months of Netflix ($15/mo)",
+        kwh: "~{0} kWh",
+        ac: "Powers a 2000W air conditioner for ~{0} hours",
+        led: "Powers a 10W LED bulb for ~{0} days",
       },
     },
     about: {
