@@ -345,6 +345,23 @@ function StoragePage() {
           />
         </Panel>
 
+        <Panel title={t("storage.panelExamples.title")} subtitle={t("storage.panelExamples.subtitle")}>
+          <div className="examples-list">
+            <div className="example-item">
+              <span className="example-value">{formatExampleCount(result.exactBytes / (8 * 1024 ** 3))}</span>
+              <span>{t("storage.examples.movie").replace("{0}", formatExampleCount(result.exactBytes / (8 * 1024 ** 3)))}</span>
+            </div>
+            <div className="example-item">
+              <span className="example-value">{formatExampleCount(result.exactBytes / (4 * 1024 ** 2))}</span>
+              <span>{t("storage.examples.photo").replace("{0}", formatExampleCount(result.exactBytes / (4 * 1024 ** 2)))}</span>
+            </div>
+            <div className="example-item">
+              <span className="example-value">{formatExampleCount(result.exactBytes / (10 * 1024 ** 2))}</span>
+              <span>{t("storage.examples.song").replace("{0}", formatExampleCount(result.exactBytes / (10 * 1024 ** 2)))}</span>
+            </div>
+          </div>
+        </Panel>
+
         <Panel title={t("storage.panelShare.title")} subtitle={t("storage.panelShare.subtitle")} className="span-2">
           <ShareLink url={shareUrl} />
         </Panel>
@@ -516,6 +533,23 @@ function NetworkPage() {
           />
         </Panel>
 
+        <Panel title={t("network.panelExamples.title")} subtitle={t("network.panelExamples.subtitle")}>
+          <div className="examples-list">
+            <div className="example-item">
+              <span className="example-value">{formatExampleCount(result.sizeBytes / (8 * 1024 ** 3))}</span>
+              <span>{t("network.examples.movie").replace("{0}", formatExampleCount(result.sizeBytes / (8 * 1024 ** 3)))}</span>
+            </div>
+            <div className="example-item">
+              <span className="example-value">{formatExampleCount(result.sizeBytes / (1 * 1024 ** 3))}</span>
+              <span>{t("network.examples.episode").replace("{0}", formatExampleCount(result.sizeBytes / (1 * 1024 ** 3)))}</span>
+            </div>
+            <div className="example-item">
+              <span className="example-value">{formatExampleCount(result.sizeBytes / (30 * 1024 ** 2))}</span>
+              <span>{t("network.examples.song").replace("{0}", formatExampleCount(result.sizeBytes / (30 * 1024 ** 2)))}</span>
+            </div>
+          </div>
+        </Panel>
+
         <Panel title={t("network.panelShare.title")} subtitle={t("network.panelShare.subtitle")} className="span-2">
           <ShareLink url={shareUrl} />
         </Panel>
@@ -661,6 +695,21 @@ function PowerPage() {
             title={t("power.realityTitle")}
             text={result.realityNote}
           />
+        </Panel>
+
+        <Panel title={t("power.panelExamples.title")} subtitle={t("power.panelExamples.subtitle")}>
+          <div className="examples-list">
+            <div className="example-item">
+              <span className="example-value">{formatExampleCount(result.annualCost / 30)}</span>
+              <span>{t("power.examples.coffee").replace("{0}", formatExampleCount(result.annualCost / 30))}</span>
+            </div>
+            {state.currency === "USD" ? (
+              <div className="example-item">
+                <span className="example-value">{formatExampleCount(result.annualCost / 15)}</span>
+                <span>{t("power.examples.netflix").replace("{0}", formatExampleCount(result.annualCost / 15))}</span>
+              </div>
+            ) : null}
+          </div>
         </Panel>
 
         <Panel title={t("power.panelShare.title")} subtitle={t("power.panelShare.subtitle")} className="span-2">
@@ -891,6 +940,29 @@ function VideoPage() {
 
         <Panel title={t("video.panelReality.title")} subtitle={t("video.panelReality.subtitle")}>
           <InfoBox tone="red" title={t("video.realityTitle")} text={result.realityNote} />
+        </Panel>
+
+        <Panel title={t("video.panelExamples.title")} subtitle={t("video.panelExamples.subtitle")}>
+          <div className="examples-list">
+            {state.mode === "size" ? (
+              <div className="example-item">
+                <span className="example-value">{formatExampleCount(result.solvedSizeBytes / (8 * 1024 ** 3))}</span>
+                <span>{t("video.examples.movie").replace("{0}", formatExampleCount(result.solvedSizeBytes / (8 * 1024 ** 3)))}</span>
+              </div>
+            ) : null}
+            {state.mode === "duration" ? (
+              <div className="example-item">
+                <span className="example-value">{formatExampleCount(result.solvedDurationSeconds / (45 * 60))}</span>
+                <span>{t("video.examples.episode").replace("{0}", formatExampleCount(result.solvedDurationSeconds / (45 * 60)))}</span>
+              </div>
+            ) : null}
+            {state.mode === "bitrate" && result.solvedBitrateBps > 0 ? (
+              <div className="example-item">
+                <span className="example-value">{formatExampleCount((result.solvedSizeBytes * 8) / result.solvedBitrateBps / 60)}</span>
+                <span>{t("video.examples.min4k").replace("{0}", formatExampleCount((result.solvedSizeBytes * 8) / result.solvedBitrateBps / 60))}</span>
+              </div>
+            ) : null}
+          </div>
         </Panel>
 
         <Panel title={t("video.panelShare.title")} subtitle={t("video.panelShare.subtitle")} className="span-2">
@@ -1265,6 +1337,10 @@ function normalizeRoute(pathname) {
     return pathname;
   }
   return "/";
+}
+
+function formatExampleCount(n) {
+  return Math.round(n).toLocaleString();
 }
 
 function parseNumber(value, fallback = Number.NaN) {

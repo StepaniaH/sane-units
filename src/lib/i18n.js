@@ -73,6 +73,7 @@ const TRANSLATIONS = {
       panelFormula: { title: "计算公式", subtitle: "可直接复核" },
       panelReality: { title: "现实修正", subtitle: "最容易被忽略的地方" },
       panelShare: { title: "分享链接", subtitle: "直接复制当前状态" },
+      panelExamples: { title: "形象举例", subtitle: "帮你感受实际量级" },
       fieldValue: "数值",
       fieldUnit: "单位",
       fieldScenario: "使用场景",
@@ -97,6 +98,11 @@ const TRANSLATIONS = {
           "内存容量大多按二进制口径理解，和磁盘标称不是同一套。",
         file: "文件大小最好和存储单位区分开，不然很容易把 MB 和 MiB 混掉。",
       },
+      examples: {
+        movie: "约 {0} 部 8GB 高清电影",
+        photo: "约 {0} 张 4MB 照片",
+        song: "约 {0} 首 10MB 无损歌曲",
+      },
     },
     network: {
       title: "网络带宽与传输时间",
@@ -107,6 +113,7 @@ const TRANSLATIONS = {
       panelFormula: { title: "计算公式", subtitle: "可复核的那种" },
       panelReality: { title: "现实修正", subtitle: "实际通常会慢一点" },
       panelShare: { title: "分享链接", subtitle: "直接复制当前状态" },
+      panelExamples: { title: "形象举例", subtitle: "帮你感受实际量级" },
       fieldBandwidth: "带宽",
       fieldFileSize: "文件大小",
       fieldScenario: "场景",
@@ -138,6 +145,11 @@ const TRANSLATIONS = {
           "跨境和晚高峰更容易被链路拥塞、丢包和绕路拖慢。",
         custom: "自定义折扣适合你已经知道环境表现的情况。",
       },
+      examples: {
+        movie: "约 {0} 部 8GB 高清电影",
+        episode: "约 {0} 集 1GB 1080p 剧集",
+        song: "约 {0} 首 30MB 无损音乐",
+      },
     },
     video: {
       title: "视频码率与文件大小",
@@ -149,6 +161,7 @@ const TRANSLATIONS = {
       panelFormula: { title: "计算公式", subtitle: "可直接复核" },
       panelReality: { title: "现实修正", subtitle: "估算不是真值" },
       panelShare: { title: "分享链接", subtitle: "直接复制当前状态" },
+      panelExamples: { title: "形象举例", subtitle: "帮你感受实际量级" },
       fieldTarget: "求解目标",
       fieldVideoBitrate: "视频码率",
       fieldDuration: "时长",
@@ -167,6 +180,11 @@ const TRANSLATIONS = {
       hintOverhead:
         "容器封装会额外占用空间，MP4/MKV 通常 1-3%，可通过 ffprobe 查看实际文件开销",
       hintDuration: "视频的播放时长",
+      examples: {
+        movie: "约 {0} 部 2 小时 1080p 电影",
+        episode: "约 {0} 集 45 分钟剧集",
+        min4k: "约 {0} 分钟 4K 视频（按此码率）",
+      },
     },
     power: {
       title: "电费与 7x24 运行成本",
@@ -177,6 +195,7 @@ const TRANSLATIONS = {
       panelFormula: { title: "计算公式", subtitle: "三步就够了" },
       panelReality: { title: "现实修正", subtitle: "别只看功率铭牌" },
       panelShare: { title: "分享链接", subtitle: "直接复制当前状态" },
+      panelExamples: { title: "形象举例", subtitle: "帮你感受实际量级" },
       fieldWatt: "功率",
       fieldHoursPerDay: "每天运行小时数",
       fieldDaysPerYear: "每年运行天数",
@@ -199,6 +218,10 @@ const TRANSLATIONS = {
       hintWatt: "W 是功率（瓦特），不是电量（kWh）。铭牌功率通常低于实际功耗",
       hintPrice:
         "电价单位是 元/kWh（度）。中国居民电价约 0.5-0.6 元/kWh",
+      examples: {
+        coffee: "约 {0} 杯咖啡（按 30 元/杯）",
+        netflix: "约 {0} 个月 Netflix 订阅（按 15 美元/月）",
+      },
     },
     about: {
       title: "关于 SaneUnits",
@@ -333,6 +356,7 @@ const TRANSLATIONS = {
         subtitle: "The most overlooked part",
       },
       panelShare: { title: "Share Link", subtitle: "Copy current state" },
+      panelExamples: { title: "Real-World Examples", subtitle: "Grasp the actual scale" },
       fieldValue: "Value",
       fieldUnit: "Unit",
       fieldScenario: "Scenario",
@@ -359,6 +383,11 @@ const TRANSLATIONS = {
           "Memory capacity is usually understood in binary, separate from disk labeling.",
         file: "File sizes are best kept distinct from storage units to avoid MB/MiB confusion.",
       },
+      examples: {
+        movie: "~{0} 8GB HD movies",
+        photo: "~{0} 4MB photos",
+        song: "~{0} 10MB lossless songs",
+      },
     },
     network: {
       title: "Network Bandwidth & Transfer Time",
@@ -382,6 +411,7 @@ const TRANSLATIONS = {
         subtitle: "Real world is usually slower",
       },
       panelShare: { title: "Share Link", subtitle: "Copy current state" },
+      panelExamples: { title: "Real-World Examples", subtitle: "Grasp the actual scale" },
       fieldBandwidth: "Bandwidth",
       fieldFileSize: "File Size",
       fieldScenario: "Scenario",
@@ -416,6 +446,11 @@ const TRANSLATIONS = {
         custom:
           "Custom discount for when you already know your environment's performance.",
       },
+      examples: {
+        movie: "~{0} 8GB HD movies",
+        episode: "~{0} 1GB 1080p episodes",
+        song: "~{0} 30MB lossless tracks",
+      },
     },
     video: {
       title: "Video Bitrate & File Size",
@@ -439,6 +474,7 @@ const TRANSLATIONS = {
         subtitle: "Estimates are not exact values",
       },
       panelShare: { title: "Share Link", subtitle: "Copy current state" },
+      panelExamples: { title: "Real-World Examples", subtitle: "Grasp the actual scale" },
       fieldTarget: "Solve For",
       fieldVideoBitrate: "Video Bitrate",
       fieldDuration: "Duration",
@@ -457,6 +493,11 @@ const TRANSLATIONS = {
       hintOverhead:
         "Container format adds extra space — MP4/MKV typically 1-3%. Use ffprobe to check actual file overhead",
       hintDuration: "Playback duration of the video",
+      examples: {
+        movie: "~{0} 2-hour 1080p movies",
+        episode: "~{0} 45-minute episodes",
+        min4k: "~{0} minutes of 4K video (at this bitrate)",
+      },
     },
     power: {
       title: "Electricity Cost & Runtime",
@@ -480,6 +521,7 @@ const TRANSLATIONS = {
         subtitle: "Don't just look at the power label",
       },
       panelShare: { title: "Share Link", subtitle: "Copy current state" },
+      panelExamples: { title: "Real-World Examples", subtitle: "Grasp the actual scale" },
       fieldWatt: "Power",
       fieldHoursPerDay: "Hours per Day",
       fieldDaysPerYear: "Days per Year",
@@ -504,6 +546,10 @@ const TRANSLATIONS = {
         "W is power (watts), not energy (kWh). Nameplate power is usually lower than actual consumption",
       hintPrice:
         "Electricity price unit is per kWh. Typical US residential rate is $0.10-0.15/kWh",
+      examples: {
+        coffee: "~{0} cups of coffee ($5 each)",
+        netflix: "~{0} months of Netflix ($15/mo)",
+      },
     },
     about: {
       title: "About SaneUnits",
