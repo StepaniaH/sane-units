@@ -230,7 +230,7 @@ a {
 .sidebar-controls {
   display: flex;
   gap: 8px;
-  padding: 0 0 8px;
+  padding: 0;
 }
 
 .control-btn {

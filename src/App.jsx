@@ -113,11 +113,6 @@ function App() {
           ))}
         </nav>
 
-        <div className="sidebar-controls">
-          <ThemeToggle />
-          <LanguageToggle lang={lang} />
-        </div>
-
         <div className="sidebar-note">
           <p>{t("sidebar.note")}</p>
           <ul>
@@ -125,6 +120,11 @@ function App() {
             <li>{t("sidebar.mbpsNote")}</li>
             <li>{t("sidebar.wattNote")}</li>
           </ul>
+        </div>
+
+        <div className="sidebar-controls">
+          <ThemeToggle />
+          <LanguageToggle lang={lang} />
         </div>
       </aside>
 
