@@ -4,6 +4,7 @@ import {
   calculateNetwork,
   calculatePower,
   calculateStorage,
+  calculateVideo,
   storageBytesFor,
 } from "../src/lib/units.js";
 
@@ -41,4 +42,63 @@ test("power estimates annual cost", () => {
 
   assert.equal(result.annualKWh, 262.8);
   assert.equal(Number(result.annualCost.toFixed(2)), 147.17);
+});
+
+test("video solves file size from bitrate and duration", () => {
+  const result = calculateVideo({
+    mode: "size",
+    bitrateValue: 8,
+    bitrateUnit: "Mbps",
+    durationValue: 1,
+    durationUnit: "h",
+    sizeValue: 0,
+    sizeUnit: "GB",
+    audioBitrateValue: 128,
+    audioBitrateUnit: "Kbps",
+    overheadPercent: 1,
+  });
+
+  // (8_000_000 + 128_000) * 1.01 * 3600 / 8
+  const expectedBytes = (8_000_000 + 128_000) * 1.01 * 3600 / 8;
+  assert.equal(Math.round(result.solvedSizeBytes), Math.round(expectedBytes));
+  assert.equal(result.mode, "size");
+});
+
+test("video solves duration from size and bitrate", () => {
+  const result = calculateVideo({
+    mode: "duration",
+    bitrateValue: 8,
+    bitrateUnit: "Mbps",
+    durationValue: 0,
+    durationUnit: "h",
+    sizeValue: 100,
+    sizeUnit: "GB",
+    audioBitrateValue: 128,
+    audioBitrateUnit: "Kbps",
+    overheadPercent: 1,
+  });
+
+  const totalBps = 8_000_000 + 128_000;
+  const expectedSeconds = (100_000_000_000 * 8) / (totalBps * 1.01);
+  assert.equal(Math.round(result.solvedDurationSeconds), Math.round(expectedSeconds));
+  assert.ok(result.solvedDurationSeconds > 0);
+});
+
+test("video solves bitrate from size and duration", () => {
+  const result = calculateVideo({
+    mode: "bitrate",
+    bitrateValue: 0,
+    bitrateUnit: "Mbps",
+    durationValue: 2,
+    durationUnit: "h",
+    sizeValue: 50,
+    sizeUnit: "GB",
+    audioBitrateValue: 192,
+    audioBitrateUnit: "Kbps",
+    overheadPercent: 1,
+  });
+
+  const expectedBps = (50_000_000_000 * 8) / (7200 * 1.01) - 192_000;
+  assert.equal(Math.round(result.solvedBitrateBps), Math.round(expectedBps));
+  assert.ok(result.solvedBitrateBps > 0);
 });
