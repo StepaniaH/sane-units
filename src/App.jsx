@@ -159,6 +159,12 @@ function App() {
         {route === "/power" ? <PowerPage /> : null}
         {route === "/about" ? <AboutPage /> : null}
       </main>
+
+      <footer className="app-footer">
+        <span>{t("footer.selfHosted")}</span>
+        <a href="https://github.com/StepaniaH/sane-units/blob/master/LICENSE">{t("footer.mitLicense")}</a>
+        <a href="https://github.com/StepaniaH/sane-units" target="_blank" rel="noopener noreferrer">{t("footer.github")}</a>
+      </footer>
     </div>
   );
 }

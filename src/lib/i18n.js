@@ -273,6 +273,11 @@ const TRANSLATIONS = {
       "/power": "SaneUnits · 电费与运行成本",
       "/about": "SaneUnits · 关于",
     },
+    footer: {
+      selfHosted: "自托管静态站点",
+      mitLicense: "MIT 许可证",
+      github: "GitHub",
+    },
   },
   en: {
     nav: {
@@ -603,6 +608,11 @@ const TRANSLATIONS = {
       "/video": "SaneUnits · Video Bitrate & File Size",
       "/power": "SaneUnits · Electricity Cost & Runtime",
       "/about": "SaneUnits · About",
+    },
+    footer: {
+      selfHosted: "Self-hosted static site",
+      mitLicense: "MIT License",
+      github: "GitHub",
     },
   },
 };

@@ -822,6 +822,32 @@ h1 {
   }
 }
 
+.app-footer {
+  grid-column: 2;
+  padding: 16px 22px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.app-footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.app-footer a:hover {
+  color: var(--text);
+}
+
+@media (max-width: 980px) {
+  .app-footer {
+    grid-column: 1;
+  }
+}
+
 @media (max-width: 700px) {
   h1 {
     font-size: 26px;
