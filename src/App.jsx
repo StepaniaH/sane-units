@@ -5,15 +5,24 @@ import {
   NETWORK_UNIT_OPTIONS,
   POWER_CURRENCY_OPTIONS,
   POWER_PRESETS,
+  VIDEO_BITRATE_OPTIONS,
+  VIDEO_DURATION_OPTIONS,
+  VIDEO_PRESETS,
+  VIDEO_SIZE_OPTIONS,
+  VIDEO_TARGET_OPTIONS,
+  calculateVideo,
   STORAGE_PRESETS,
   STORAGE_SCENARIOS,
   STORAGE_UNIT_OPTIONS,
   calculateNetwork,
   calculatePower,
   calculateStorage,
+  formatBitrate,
   formatBytes,
   formatCompactSize,
   formatCurrencyAmount,
+  formatDecimalSize,
+  formatDuration,
   formatNumber,
   formatPercent,
 } from "./lib/units.js";
@@ -22,6 +31,7 @@ const ROUTES = [
   { path: "/", label: "首页" },
   { path: "/storage", label: "存储" },
   { path: "/network", label: "网络" },
+  { path: "/video", label: "视频" },
   { path: "/power", label: "电费" },
   { path: "/about", label: "关于" },
 ];
@@ -52,7 +62,7 @@ const HOME_CARDS = [
     meta: "电费与 7x24 成本",
   },
   {
-    path: "/storage",
+    path: "/video",
     title: "视频码率、文件大小、时长换算",
     description: "监控、点播和大文件传输都能用上。",
     meta: "网络相关估算",
@@ -99,6 +109,20 @@ const NETWORK_DEFAULTS = {
   preset: "1TiB-1000Mbps",
 };
 
+const VIDEO_DEFAULTS = {
+  mode: "size",
+  bitrateValue: 8,
+  bitrateUnit: "Mbps",
+  durationValue: 1,
+  durationUnit: "h",
+  sizeValue: 1,
+  sizeUnit: "GB",
+  audioBitrateValue: 128,
+  audioBitrateUnit: "Kbps",
+  overheadPercent: 1,
+  preset: "8Mbps / 1h",
+};
+
 const POWER_DEFAULTS = {
   watt: 30,
   hoursPerDay: 24,
@@ -121,6 +145,7 @@ function App() {
       "/": "SaneUnits",
       "/storage": "SaneUnits · 存储容量语义换算",
       "/network": "SaneUnits · 网络带宽与传输时间",
+      "/video": "SaneUnits · 视频码率与文件大小",
       "/power": "SaneUnits · 电费与运行成本",
       "/about": "SaneUnits · 关于",
     };
@@ -181,6 +206,7 @@ function App() {
         {route === "/" ? <HomePage onNavigate={navigate} /> : null}
         {route === "/storage" ? <StoragePage /> : null}
         {route === "/network" ? <NetworkPage /> : null}
+        {route === "/video" ? <VideoPage /> : null}
         {route === "/power" ? <PowerPage /> : null}
         {route === "/about" ? <AboutPage /> : null}
       </main>
@@ -647,6 +673,231 @@ function PowerPage() {
   );
 }
 
+function VideoPage() {
+  const [state, setState] = useSyncedState("saneunits.video", VIDEO_DEFAULTS, "/video", decodeVideoState, encodeVideoState);
+  const result = useMemo(
+    () =>
+      calculateVideo({
+        mode: state.mode,
+        bitrateValue: state.bitrateValue,
+        bitrateUnit: state.bitrateUnit,
+        durationValue: state.durationValue,
+        durationUnit: state.durationUnit,
+        sizeValue: state.sizeValue,
+        sizeUnit: state.sizeUnit,
+        audioBitrateValue: state.audioBitrateValue,
+        audioBitrateUnit: state.audioBitrateUnit,
+        overheadPercent: state.overheadPercent,
+      }),
+    [
+      state.mode,
+      state.bitrateValue,
+      state.bitrateUnit,
+      state.durationValue,
+      state.durationUnit,
+      state.sizeValue,
+      state.sizeUnit,
+      state.audioBitrateValue,
+      state.audioBitrateUnit,
+      state.overheadPercent,
+    ],
+  );
+
+  const shareUrl = buildShareUrl("/video", {
+    mode: state.mode,
+    bitrateValue: state.bitrateValue,
+    bitrateUnit: state.bitrateUnit,
+    durationValue: state.durationValue,
+    durationUnit: state.durationUnit,
+    sizeValue: state.sizeValue,
+    sizeUnit: state.sizeUnit,
+    audioBitrateValue: state.audioBitrateValue,
+    audioBitrateUnit: state.audioBitrateUnit,
+    overhead: state.overheadPercent,
+  });
+
+  const solvingBitrate = state.mode === "bitrate";
+  const solvingDuration = state.mode === "duration";
+  const solvingSize = state.mode === "size";
+
+  return (
+    <section className="page">
+      <PageHeader
+        title="视频码率与文件大小"
+        description="码率、时长、文件大小——知道两个就能算第三个，音频和封装开销也不忘。"
+      />
+
+      <div className="calculator-grid">
+        <Panel title="输入" subtitle="选择求解目标，填入已知量">
+          <FieldRow label="求解目标">
+            <div className="preset-wrap preset-wrap-tight">
+              {VIDEO_TARGET_OPTIONS.map((target) => (
+                <ToggleChip
+                  key={target.value}
+                  active={state.mode === target.value}
+                  onClick={() => setState((current) => ({ ...current, mode: target.value, preset: "custom" }))}
+                >
+                  {target.label}
+                </ToggleChip>
+              ))}
+            </div>
+          </FieldRow>
+
+          <FieldRow label={solvingBitrate ? "视频码率（求解中）" : "视频码率"}>
+            <div className="inline-fields">
+              <NumberInput
+                value={state.bitrateValue}
+                min="0"
+                step="0.1"
+                disabled={solvingBitrate}
+                onChange={(value) => setState((current) => ({ ...current, bitrateValue: value, preset: "custom" }))}
+              />
+              <SelectInput
+                value={state.bitrateUnit}
+                disabled={solvingBitrate}
+                onChange={(value) => setState((current) => ({ ...current, bitrateUnit: value, preset: "custom" }))}
+                options={VIDEO_BITRATE_OPTIONS}
+              />
+            </div>
+          </FieldRow>
+
+          <FieldRow label={solvingDuration ? "时长（求解中）" : "时长"}>
+            <div className="inline-fields">
+              <NumberInput
+                value={state.durationValue}
+                min="0"
+                step="0.1"
+                disabled={solvingDuration}
+                onChange={(value) => setState((current) => ({ ...current, durationValue: value, preset: "custom" }))}
+              />
+              <SelectInput
+                value={state.durationUnit}
+                disabled={solvingDuration}
+                onChange={(value) => setState((current) => ({ ...current, durationUnit: value, preset: "custom" }))}
+                options={VIDEO_DURATION_OPTIONS}
+              />
+            </div>
+          </FieldRow>
+
+          <FieldRow label={solvingSize ? "文件大小（求解中）" : "文件大小"}>
+            <div className="inline-fields">
+              <NumberInput
+                value={state.sizeValue}
+                min="0"
+                step="0.1"
+                disabled={solvingSize}
+                onChange={(value) => setState((current) => ({ ...current, sizeValue: value, preset: "custom" }))}
+              />
+              <SelectInput
+                value={state.sizeUnit}
+                disabled={solvingSize}
+                onChange={(value) => setState((current) => ({ ...current, sizeUnit: value, preset: "custom" }))}
+                options={VIDEO_SIZE_OPTIONS}
+              />
+            </div>
+          </FieldRow>
+
+          <FieldRow label="音频码率">
+            <div className="inline-fields">
+              <NumberInput
+                value={state.audioBitrateValue}
+                min="0"
+                step="1"
+                onChange={(value) => setState((current) => ({ ...current, audioBitrateValue: value, preset: "custom" }))}
+              />
+              <SelectInput
+                value={state.audioBitrateUnit}
+                onChange={(value) => setState((current) => ({ ...current, audioBitrateUnit: value, preset: "custom" }))}
+                options={VIDEO_BITRATE_OPTIONS}
+              />
+            </div>
+          </FieldRow>
+
+          <FieldRow label="封装开销 %">
+            <div className="inline-fields">
+              <NumberInput
+                value={state.overheadPercent}
+                min="0"
+                max="100"
+                step="0.5"
+                onChange={(value) => setState((current) => ({ ...current, overheadPercent: value, preset: "custom" }))}
+              />
+              <div className="field-suffix">%</div>
+            </div>
+          </FieldRow>
+
+          <div className="preset-stack">
+            <div className="field-label">常用预设</div>
+            <div className="preset-wrap">
+              {VIDEO_PRESETS.map((preset) => (
+                <ToggleChip
+                  key={preset.label}
+                  active={state.preset === preset.label}
+                  onClick={() =>
+                    setState((current) => ({
+                      ...current,
+                      mode: preset.mode,
+                      bitrateValue: preset.bitrateValue ?? current.bitrateValue,
+                      bitrateUnit: preset.bitrateUnit ?? current.bitrateUnit,
+                      durationValue: preset.durationValue ?? current.durationValue,
+                      durationUnit: preset.durationUnit ?? current.durationUnit,
+                      sizeValue: preset.sizeValue ?? current.sizeValue,
+                      sizeUnit: preset.sizeUnit ?? current.sizeUnit,
+                      audioBitrateValue: preset.audioBitrateValue,
+                      audioBitrateUnit: preset.audioBitrateUnit,
+                      overheadPercent: preset.overheadPercent,
+                      preset: preset.label,
+                    }))
+                  }
+                >
+                  {preset.label}
+                </ToggleChip>
+              ))}
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="直接答案" subtitle={`当前模式：${result.modeLabel}`} className="span-2">
+          <div className="result-card">
+            <div className="result-badge">结果</div>
+            <div className="result-line">{result.directAnswer}</div>
+            <div className="result-subline">{result.secondaryLine}</div>
+            {result.warning ? (
+              <div className="result-subline result-warning">{result.warning}</div>
+            ) : null}
+          </div>
+
+          <div className="stat-row">
+            <StatBlock label="视频码率" value={formatBitrate(result.displayVideoBps)} />
+            <StatBlock label="时长" value={formatDuration(result.displayDurationSeconds)} />
+            <StatBlock
+              label="文件大小"
+              value={`${formatDecimalSize(result.displaySizeBytes)} / ${formatCompactSize(result.displaySizeBytes)}`}
+            />
+          </div>
+        </Panel>
+
+        <Panel title="单位解释" subtitle="bit 和 byte 的口径差异">
+          <InfoBox tone="blue" title="口径" text={result.unitExplanation} />
+          <div className="note-copy">{result.summary}</div>
+        </Panel>
+
+        <Panel title="计算公式" subtitle="可直接复核">
+          <FormulaBlock>{result.formula}</FormulaBlock>
+        </Panel>
+
+        <Panel title="现实修正" subtitle="估算不是真值">
+          <InfoBox tone="red" title="常见影响因素" text={result.realityNote} />
+        </Panel>
+
+        <Panel title="分享链接" subtitle="直接复制当前状态" className="span-2">
+          <ShareLink url={shareUrl} />
+        </Panel>
+      </div>
+    </section>
+  );
+}
+
 function AboutPage() {
   return (
     <section className="page">
@@ -775,9 +1026,9 @@ function NumberInput({ value, onChange, ...props }) {
   );
 }
 
-function SelectInput({ value, onChange, options }) {
+function SelectInput({ value, onChange, options, ...props }) {
   return (
-    <select className="input input-select" value={value} onChange={(event) => onChange(event.target.value)}>
+    <select className="input input-select" value={value} onChange={(event) => onChange(event.target.value)} {...props}>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}
@@ -949,12 +1200,55 @@ function encodePowerState(state) {
   return params.toString();
 }
 
+function decodeVideoState(params) {
+  const mode = params.get("mode");
+  const bitrateValue = parseNumber(params.get("bitrateValue"));
+  const bitrateUnit = params.get("bitrateUnit");
+  const durationValue = parseNumber(params.get("durationValue"));
+  const durationUnit = params.get("durationUnit");
+  const sizeValue = parseNumber(params.get("sizeValue"));
+  const sizeUnit = params.get("sizeUnit");
+  const audioBitrateValue = parseNumber(params.get("audioBitrateValue"));
+  const audioBitrateUnit = params.get("audioBitrateUnit");
+  const overheadPercent = parseNumber(params.get("overhead"));
+  const preset = params.get("preset");
+
+  return {
+    mode: VIDEO_TARGET_OPTIONS.some((item) => item.value === mode) ? mode : VIDEO_DEFAULTS.mode,
+    bitrateValue: Number.isFinite(bitrateValue) ? bitrateValue : VIDEO_DEFAULTS.bitrateValue,
+    bitrateUnit: VIDEO_BITRATE_OPTIONS.some((item) => item.value === bitrateUnit) ? bitrateUnit : VIDEO_DEFAULTS.bitrateUnit,
+    durationValue: Number.isFinite(durationValue) ? durationValue : VIDEO_DEFAULTS.durationValue,
+    durationUnit: VIDEO_DURATION_OPTIONS.some((item) => item.value === durationUnit) ? durationUnit : VIDEO_DEFAULTS.durationUnit,
+    sizeValue: Number.isFinite(sizeValue) ? sizeValue : VIDEO_DEFAULTS.sizeValue,
+    sizeUnit: VIDEO_SIZE_OPTIONS.some((item) => item.value === sizeUnit) ? sizeUnit : VIDEO_DEFAULTS.sizeUnit,
+    audioBitrateValue: Number.isFinite(audioBitrateValue) ? audioBitrateValue : VIDEO_DEFAULTS.audioBitrateValue,
+    audioBitrateUnit: VIDEO_BITRATE_OPTIONS.some((item) => item.value === audioBitrateUnit) ? audioBitrateUnit : VIDEO_DEFAULTS.audioBitrateUnit,
+    overheadPercent: Number.isFinite(overheadPercent) ? overheadPercent : VIDEO_DEFAULTS.overheadPercent,
+    preset: preset ?? VIDEO_DEFAULTS.preset,
+  };
+}
+
+function encodeVideoState(state) {
+  const params = new URLSearchParams();
+  params.set("mode", state.mode);
+  params.set("bitrateValue", String(state.bitrateValue));
+  params.set("bitrateUnit", state.bitrateUnit);
+  params.set("durationValue", String(state.durationValue));
+  params.set("durationUnit", state.durationUnit);
+  params.set("sizeValue", String(state.sizeValue));
+  params.set("sizeUnit", state.sizeUnit);
+  params.set("audioBitrateValue", String(state.audioBitrateValue));
+  params.set("audioBitrateUnit", state.audioBitrateUnit);
+  params.set("overhead", String(state.overheadPercent));
+  return params.toString();
+}
+
 function currentPath() {
   return normalizeRoute(window.location.pathname);
 }
 
 function normalizeRoute(pathname) {
-  if (pathname === "/storage" || pathname === "/network" || pathname === "/power" || pathname === "/about") {
+  if (pathname === "/storage" || pathname === "/network" || pathname === "/video" || pathname === "/power" || pathname === "/about") {
     return pathname;
   }
   return "/";

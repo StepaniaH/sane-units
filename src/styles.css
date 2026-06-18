@@ -438,6 +438,11 @@ h1 {
   box-shadow: 0 0 0 3px rgba(140, 170, 238, 0.12);
 }
 
+.input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .input-select {
   min-width: 126px;
 }
@@ -516,6 +521,11 @@ h1 {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.55;
+}
+
+.result-warning {
+  color: var(--yellow);
+  font-weight: 600;
 }
 
 .stat-row {

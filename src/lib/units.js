@@ -91,6 +91,83 @@ export const POWER_PRESETS = [
   { label: "300W", watt: 300 },
 ];
 
+export const VIDEO_TARGET_OPTIONS = [
+  { value: "size", label: "求文件大小" },
+  { value: "duration", label: "求时长" },
+  { value: "bitrate", label: "求码率" },
+];
+
+export const VIDEO_BITRATE_OPTIONS = [
+  { value: "Kbps", label: "Kbps" },
+  { value: "Mbps", label: "Mbps" },
+  { value: "Gbps", label: "Gbps" },
+  { value: "KB/s", label: "KB/s" },
+  { value: "MB/s", label: "MB/s" },
+  { value: "MiB/s", label: "MiB/s" },
+];
+
+export const VIDEO_DURATION_OPTIONS = [
+  { value: "s", label: "秒" },
+  { value: "min", label: "分钟" },
+  { value: "h", label: "小时" },
+];
+
+export const VIDEO_SIZE_OPTIONS = [
+  { value: "MB", label: "MB" },
+  { value: "MiB", label: "MiB" },
+  { value: "GB", label: "GB" },
+  { value: "GiB", label: "GiB" },
+  { value: "TB", label: "TB" },
+  { value: "TiB", label: "TiB" },
+];
+
+export const VIDEO_PRESETS = [
+  {
+    label: "8Mbps / 1h",
+    mode: "size",
+    bitrateValue: 8,
+    bitrateUnit: "Mbps",
+    durationValue: 1,
+    durationUnit: "h",
+    audioBitrateValue: 128,
+    audioBitrateUnit: "Kbps",
+    overheadPercent: 1,
+  },
+  {
+    label: "100GB / 8Mbps",
+    mode: "duration",
+    bitrateValue: 8,
+    bitrateUnit: "Mbps",
+    sizeValue: 100,
+    sizeUnit: "GB",
+    audioBitrateValue: 128,
+    audioBitrateUnit: "Kbps",
+    overheadPercent: 1,
+  },
+  {
+    label: "4K / 2h",
+    mode: "size",
+    bitrateValue: 25,
+    bitrateUnit: "Mbps",
+    durationValue: 2,
+    durationUnit: "h",
+    audioBitrateValue: 192,
+    audioBitrateUnit: "Kbps",
+    overheadPercent: 1,
+  },
+  {
+    label: "监控 / 24h",
+    mode: "size",
+    bitrateValue: 8,
+    bitrateUnit: "Mbps",
+    durationValue: 24,
+    durationUnit: "h",
+    audioBitrateValue: 0,
+    audioBitrateUnit: "Kbps",
+    overheadPercent: 2,
+  },
+];
+
 export function getStorageSpec(unit) {
   return STORAGE_UNIT_SPECS.find((spec) => spec.value === unit) ?? STORAGE_UNIT_SPECS[0];
 }
@@ -239,6 +316,169 @@ function bandwidthMultiplier(unit) {
 
 function sizeMultiplier(unit) {
   return storageMultiplier(unit);
+}
+
+function durationMultiplier(unit) {
+  const map = {
+    s: 1,
+    min: 60,
+    h: 3600,
+  };
+  return map[unit] ?? map.s;
+}
+
+export function formatBitrate(bps) {
+  const abs = Math.abs(bps);
+  if (abs >= 1000 ** 3) return `${formatNumber(bps / 1000 ** 3, 2)} Gbps`;
+  if (abs >= 1000 ** 2) return `${formatNumber(bps / 1000 ** 2, 2)} Mbps`;
+  if (abs >= 1000) return `${formatNumber(bps / 1000, 2)} Kbps`;
+  return `${formatNumber(bps, 0)} bps`;
+}
+
+function formatSizeUnits(bytes) {
+  return `${formatDecimalSize(bytes, 2)} / ${formatCompactSize(bytes, 2)}`;
+}
+
+export function bitrateToBps(value, unit) {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  const map = {
+    Kbps: 1000,
+    Mbps: 1000 ** 2,
+    Gbps: 1000 ** 3,
+    "KB/s": 1000 * 8,
+    "MB/s": 1000 ** 2 * 8,
+    "MiB/s": 1024 ** 2 * 8,
+  };
+  return safeValue * (map[unit] ?? map.Mbps);
+}
+
+export function durationToSeconds(value, unit) {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  return safeValue * durationMultiplier(unit);
+}
+
+export function sizeToBytes(value, unit) {
+  const safeValue = Number.isFinite(value) ? value : 0;
+  return safeValue * storageMultiplier(unit);
+}
+
+export function calculateVideo({
+  mode,
+  bitrateValue,
+  bitrateUnit,
+  durationValue,
+  durationUnit,
+  sizeValue,
+  sizeUnit,
+  audioBitrateValue,
+  audioBitrateUnit,
+  overheadPercent,
+}) {
+  const safeMode = VIDEO_TARGET_OPTIONS.some((item) => item.value === mode) ? mode : "size";
+  const safeBitrateValue = Number.isFinite(bitrateValue) ? bitrateValue : 0;
+  const safeDurationValue = Number.isFinite(durationValue) ? durationValue : 0;
+  const safeSizeValue = Number.isFinite(sizeValue) ? sizeValue : 0;
+  const safeAudioValue = Number.isFinite(audioBitrateValue) ? audioBitrateValue : 0;
+  const safeOverhead = Number.isFinite(overheadPercent) ? overheadPercent : 0;
+
+  const videoBps = bitrateToBps(safeBitrateValue, bitrateUnit);
+  const audioBps = bitrateToBps(safeAudioValue, audioBitrateUnit);
+  const totalBps = videoBps + audioBps;
+  const overheadFactor = 1 + safeOverhead / 100;
+  const durationSeconds = durationToSeconds(safeDurationValue, durationUnit);
+  const sizeBytes = sizeToBytes(safeSizeValue, sizeUnit);
+  const totalBitrateWithOverhead = totalBps * overheadFactor;
+
+  let solvedBitrateBps = videoBps;
+  let solvedDurationSeconds = durationSeconds;
+  let solvedSizeBytes = sizeBytes;
+  let warning = "";
+
+  if (safeMode === "size") {
+    solvedSizeBytes = (totalBitrateWithOverhead * durationSeconds) / 8;
+  } else if (safeMode === "duration") {
+    solvedDurationSeconds = totalBps > 0 ? (sizeBytes * 8) / totalBitrateWithOverhead : 0;
+  } else if (safeMode === "bitrate") {
+    solvedBitrateBps = durationSeconds > 0 ? sizeBytes * 8 / (durationSeconds * overheadFactor) - audioBps : 0;
+    if (solvedBitrateBps < 0) {
+      warning = "当前文件大小和时长不足以覆盖音频与封装开销，视频码率已钳到 0。";
+      solvedBitrateBps = 0;
+    }
+  }
+
+  const modeLabelMap = {
+    size: "文件大小",
+    duration: "时长",
+    bitrate: "码率",
+  };
+
+  const solvedLabelMap = {
+    size: formatSizeUnits(solvedSizeBytes),
+    duration: formatDuration(solvedDurationSeconds),
+    bitrate: formatBitrate(solvedBitrateBps),
+  };
+
+  const modeExplanationMap = {
+    size: "给定码率、时长、音频和封装开销，算出最终文件大小。",
+    duration: "给定码率、文件大小、音频和封装开销，算出能录多长。",
+    bitrate: "给定文件大小和时长，倒推出视频码率需要多高。",
+  };
+
+  const formulaMap = {
+    size: "文件大小 = (视频码率 + 音频码率) × 时长 × (1 + 封装开销) ÷ 8",
+    duration: "时长 = 文件大小 × 8 ÷ [(视频码率 + 音频码率) × (1 + 封装开销)]",
+    bitrate: "视频码率 = 文件大小 × 8 ÷ [时长 × (1 + 封装开销)] - 音频码率",
+  };
+
+  const realityMap = {
+    size: "实际文件大小还会受编码效率、关键帧、字幕、章节、元数据和封装格式影响。",
+    duration: "实际可录时长会受编码效率、画质目标和设备峰值码率限制。",
+    bitrate: "实际视频码率会因编码器、场景复杂度和目标画质而波动，结果是工程估算，不是像素级真值。",
+  };
+
+  const solvedSummaryMap = {
+    size: `视频 ${formatBitrate(videoBps)} + 音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
+    duration: `视频 ${formatBitrate(videoBps)} + 音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
+    bitrate: `文件 ${formatSizeUnits(sizeBytes)}，时长 ${formatDuration(durationSeconds)}，音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
+  };
+
+  return {
+    mode: safeMode,
+    modeLabel: modeLabelMap[safeMode],
+    solvedValue: safeMode === "size" ? solvedSizeBytes : safeMode === "duration" ? solvedDurationSeconds : solvedBitrateBps,
+    solvedLabel: solvedLabelMap[safeMode],
+    displayVideoBps: safeMode === "bitrate" ? solvedBitrateBps : videoBps,
+    displayDurationSeconds: safeMode === "duration" ? solvedDurationSeconds : durationSeconds,
+    displaySizeBytes: safeMode === "size" ? solvedSizeBytes : sizeBytes,
+    videoBps,
+    audioBps,
+    totalBps,
+    totalBitrateWithOverhead,
+    solvedSizeBytes,
+    solvedDurationSeconds,
+    solvedBitrateBps,
+    summary: solvedSummaryMap[safeMode],
+    directAnswer:
+      safeMode === "size"
+        ? `约 ${formatSizeUnits(solvedSizeBytes)}`
+        : safeMode === "duration"
+          ? formatDuration(solvedDurationSeconds)
+          : `约 ${formatBitrate(solvedBitrateBps)}`,
+    secondaryLine:
+      safeMode === "size"
+        ? `总码率：${formatBitrate(totalBps)}，含封装后按 ${formatBitrate(totalBitrateWithOverhead)} 计`
+        : safeMode === "duration"
+          ? `总码率：${formatBitrate(totalBps)}，含封装后按 ${formatBitrate(totalBitrateWithOverhead)} 计`
+          : durationSeconds > 0
+            ? `总需求码率：${formatBitrate(sizeBytes * 8 / (durationSeconds * overheadFactor))}（含音频前）`
+            : "请先填写有效的时长，才能反推码率。",
+    formula: formulaMap[safeMode],
+    unitExplanation:
+      "Mbps / Kbps 是 bit 口径，MB / GB 是 byte 口径；音频码率和封装开销也会消耗最终空间。",
+    realityNote: realityMap[safeMode],
+    warning,
+    overheadFactor,
+  };
 }
 
 export function calculateNetwork({
