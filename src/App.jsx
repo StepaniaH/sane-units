@@ -26,71 +26,8 @@ import {
   formatNumber,
   formatPercent,
 } from "./lib/units.js";
-
-const ROUTES = [
-  { path: "/", label: "首页" },
-  { path: "/storage", label: "存储" },
-  { path: "/network", label: "网络" },
-  { path: "/video", label: "视频" },
-  { path: "/power", label: "电费" },
-  { path: "/about", label: "关于" },
-];
-
-const HOME_CARDS = [
-  {
-    path: "/storage",
-    title: "硬盘容量为什么变少了？",
-    description: "TB / TiB、GB / GiB 的差别，一次说清。",
-    meta: "存储容量语义换算",
-  },
-  {
-    path: "/network",
-    title: "宽带速度到底等于多少下载速度？",
-    description: "Mbps 与 MB/s、实际吞吐和传输时间。",
-    meta: "网络带宽与传输时间",
-  },
-  {
-    path: "/network",
-    title: "下载 / 传输一个文件需要多久？",
-    description: "把文件大小、带宽和现实折扣放进一个公式。",
-    meta: "现实估算",
-  },
-  {
-    path: "/power",
-    title: "设备 24 小时运行一年多少电费？",
-    description: "W、kWh、日耗电与年成本的对应关系。",
-    meta: "电费与 7x24 成本",
-  },
-  {
-    path: "/video",
-    title: "视频码率、文件大小、时长换算",
-    description: "监控、点播和大文件传输都能用上。",
-    meta: "网络相关估算",
-  },
-  {
-    path: "/storage",
-    title: "显示器 / 手机屏幕 PPI 计算",
-    description: "后续版本可扩展到显示和打印场景。",
-    meta: "扩展路线",
-  },
-];
-
-const STORAGE_SCENARIO_COPY = {
-  drive: "厂商标称容量通常按十进制算，系统里更常见的是二进制显示。",
-  os: "系统界面显示经常会切到 TiB / GiB 口径，看起来会更小一些。",
-  memory: "内存容量大多按二进制口径理解，和磁盘标称不是同一套。",
-  file: "文件大小最好和存储单位区分开，不然很容易把 MB 和 MiB 混掉。",
-};
-
-const NETWORK_SCENARIO_COPY = {
-  "wired-lan": "有线局域网通常接近理论值，但仍会受磁盘和协议开销影响。",
-  wifi: "Wi‑Fi 受信号、干扰和路由器性能影响更明显。",
-  public: "公网下载常受服务端限速、链路拥塞和地区差异影响。",
-  vps: "VPS 和良好公网通常比家庭宽带更稳定，但并不等于满速。",
-  vpn: "VPN / Tailscale / WireGuard 会多一层封装和加密开销。",
-  crossborder: "跨境和晚高峰更容易被链路拥塞、丢包和绕路拖慢。",
-  custom: "自定义折扣适合你已经知道环境表现的情况。",
-};
+import { useTranslation, LanguageProvider } from "./lib/i18n.js";
+import { useTheme } from "./lib/theme.js";
 
 const STORAGE_DEFAULTS = {
   value: 4,
@@ -140,17 +77,20 @@ function App() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [route]);
 
+  const { t, lang } = useTranslation();
+
   useEffect(() => {
-    const titles = {
-      "/": "SaneUnits",
-      "/storage": "SaneUnits · 存储容量语义换算",
-      "/network": "SaneUnits · 网络带宽与传输时间",
-      "/video": "SaneUnits · 视频码率与文件大小",
-      "/power": "SaneUnits · 电费与运行成本",
-      "/about": "SaneUnits · 关于",
-    };
-    document.title = titles[route] ?? "SaneUnits";
-  }, [route]);
+    document.title = t(`pageTitles.${route}`) ?? "SaneUnits";
+  }, [route, t]);
+
+  const routes = [
+    { path: "/", label: t("nav.home") },
+    { path: "/storage", label: t("nav.storage") },
+    { path: "/network", label: t("nav.network") },
+    { path: "/video", label: t("nav.video") },
+    { path: "/power", label: t("nav.power") },
+    { path: "/about", label: t("nav.about") },
+  ];
 
   return (
     <div className="app-shell">
@@ -160,25 +100,30 @@ function App() {
             SU
           </div>
           <div>
-            <div className="brand-name">SaneUnits</div>
-            <div className="brand-subtitle">不糊弄人的单位换算与现实估算工具</div>
+            <div className="brand-name">{t("brand.name")}</div>
+            <div className="brand-subtitle">{t("brand.subtitle")}</div>
           </div>
         </div>
 
-        <nav className="side-nav" aria-label="主导航">
-          {ROUTES.map((item) => (
+        <nav className="side-nav" aria-label={t("nav.home")}>
+          {routes.map((item) => (
             <NavLink key={item.path} to={item.path} active={route === item.path} onNavigate={navigate}>
               <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>
 
+        <div className="sidebar-controls">
+          <ThemeToggle />
+          <LanguageToggle lang={lang} />
+        </div>
+
         <div className="sidebar-note">
-          <p>默认解释边界条件，不把理论值包装成现实值。</p>
+          <p>{t("sidebar.note")}</p>
           <ul>
-            <li>TB ≠ TiB</li>
-            <li>Mbps ≠ MB/s</li>
-            <li>W ≠ kWh</li>
+            <li>{t("sidebar.tbNote")}</li>
+            <li>{t("sidebar.mbpsNote")}</li>
+            <li>{t("sidebar.wattNote")}</li>
           </ul>
         </div>
       </aside>
@@ -189,16 +134,20 @@ function App() {
             SU
           </div>
           <div>
-            <div className="brand-name">SaneUnits</div>
-            <div className="brand-subtitle">单位解释与现实估算</div>
+            <div className="brand-name">{t("brand.name")}</div>
+            <div className="brand-subtitle">{t("brand.subtitleShort")}</div>
           </div>
         </div>
-        <div className="mobile-nav" role="tablist" aria-label="主导航">
-          {ROUTES.map((item) => (
+        <div className="mobile-nav" role="tablist" aria-label={t("nav.home")}>
+          {routes.map((item) => (
             <NavLink key={item.path} to={item.path} active={route === item.path} onNavigate={navigate}>
               <span>{item.label}</span>
             </NavLink>
           ))}
+        </div>
+        <div className="mobile-controls">
+          <ThemeToggle />
+          <LanguageToggle lang={lang} />
         </div>
       </div>
 
@@ -214,32 +163,76 @@ function App() {
   );
 }
 
+function AppRoot() {
+  return React.createElement(
+    LanguageProvider,
+    null,
+    React.createElement(App),
+  );
+}
+
+function ThemeToggle() {
+  const { isDark, toggleTheme } = useTheme();
+  return (
+    <button
+      type="button"
+      className="control-btn"
+      onClick={toggleTheme}
+      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+    >
+      {isDark ? "\u263C" : "\u263E"}
+    </button>
+  );
+}
+
+function LanguageToggle({ lang }) {
+  const { setLang } = useTranslation();
+  const nextLang = lang === "zh-CN" ? "en" : "zh-CN";
+  return (
+    <button
+      type="button"
+      className="control-btn"
+      onClick={() => setLang(nextLang)}
+      aria-label={lang === "zh-CN" ? "Switch to English" : "切换到中文"}
+      title={lang === "zh-CN" ? "Switch to English" : "切换到中文"}
+    >
+      {lang === "zh-CN" ? "中/EN" : "EN/中"}
+    </button>
+  );
+}
+
 function HomePage({ onNavigate }) {
+  const { t } = useTranslation();
+  const cards = t("home.cards");
+
   return (
     <section className="page page-home">
       <header className="hero-block">
         <div>
-          <h1>SaneUnits</h1>
-          <p className="lead">
-            一个不糊弄人的单位换算与现实估算工具。
-            它不只告诉你结果，还会把单位、公式和现实损耗摆在一起。
-          </p>
+          <h1>{t("home.heroTitle")}</h1>
+          <p className="lead">{t("home.heroLead")}</p>
         </div>
 
-        <div className="hero-metrics" aria-label="产品特性">
-          <MetricBadge label="纯前端" value="0 后端" />
-          <MetricBadge label="可分享" value="URL 状态" />
-          <MetricBadge label="移动端" value="可直接用" />
+        <div className="hero-metrics" aria-label={t("home.metricShareable")}>
+          <MetricBadge label={t("home.metricPureFrontend")} value={t("home.metricPureFrontendValue")} />
+          <MetricBadge label={t("home.metricShareable")} value={t("home.metricShareableValue")} />
+          <MetricBadge label={t("home.metricMobile")} value={t("home.metricMobileValue")} />
         </div>
       </header>
 
       <div className="card-grid">
-        {HOME_CARDS.map((card) => (
-          <button key={card.title} className="home-card" type="button" onClick={() => onNavigate(card.path)}>
+        {Array.isArray(cards) && cards.map((card) => (
+          <button
+            key={card.title}
+            className="home-card"
+            type="button"
+            onClick={() => onNavigate(card.path)}
+          >
             <div className="home-card-meta">{card.meta}</div>
             <div className="home-card-title">{card.title}</div>
             <div className="home-card-desc">{card.description}</div>
-            <div className="home-card-link">打开计算器</div>
+            <div className="home-card-arrow" aria-hidden="true">→</div>
           </button>
         ))}
       </div>
@@ -248,9 +241,10 @@ function HomePage({ onNavigate }) {
 }
 
 function StoragePage() {
+  const { t, lang } = useTranslation();
   const [state, setState] = useSyncedState("saneunits.storage", STORAGE_DEFAULTS, "/storage", decodeStorageState, encodeStorageState);
-  const result = useMemo(() => calculateStorage(state.value, state.unit), [state.value, state.unit]);
-  const scenarioCopy = STORAGE_SCENARIO_COPY[state.scenario] ?? STORAGE_SCENARIO_COPY.drive;
+  const result = useMemo(() => calculateStorage(state.value, state.unit, lang), [state.value, state.unit, lang]);
+  const scenarioCopy = t(`storage.scenarios.${state.scenario}`) ?? t("storage.scenarios.drive");
   const shareUrl = buildShareUrl("/storage", {
     value: state.value,
     unit: state.unit,
@@ -260,13 +254,13 @@ function StoragePage() {
   return (
     <section className="page">
       <PageHeader
-        title="存储容量语义换算"
-        description="把厂商标称容量、系统显示和二进制单位放进同一个语境里。"
+        title={t("storage.title")}
+        description={t("storage.description")}
       />
 
       <div className="calculator-grid calculator-grid-storage">
-        <Panel title="输入" subtitle="数值、单位和使用场景">
-          <FieldRow label="数值">
+        <Panel title={t("storage.panelInput.title")} subtitle={t("storage.panelInput.subtitle")}>
+          <FieldRow label={t("storage.fieldValue")} hint={t("storage.hintValue")}>
             <NumberInput
               value={state.value}
               min="0"
@@ -275,7 +269,7 @@ function StoragePage() {
             />
           </FieldRow>
 
-          <FieldRow label="单位">
+          <FieldRow label={t("storage.fieldUnit")} hint={t("storage.hintUnit")}>
             <SelectInput
               value={state.unit}
               onChange={(value) => setState((current) => ({ ...current, unit: value, preset: "custom" }))}
@@ -283,7 +277,7 @@ function StoragePage() {
             />
           </FieldRow>
 
-          <FieldRow label="使用场景">
+          <FieldRow label={t("storage.fieldScenario")} hint={t("storage.hintScenario")}>
             <SelectInput
               value={state.scenario}
               onChange={(value) => setState((current) => ({ ...current, scenario: value, preset: "custom" }))}
@@ -292,7 +286,7 @@ function StoragePage() {
           </FieldRow>
 
           <div className="preset-stack">
-            <div className="field-label">常用预设</div>
+            <div className="field-label">{t("storage.fieldPresets")}</div>
             <div className="preset-wrap">
               {STORAGE_PRESETS.map((preset) => (
                 <ToggleChip
@@ -314,44 +308,44 @@ function StoragePage() {
           </div>
         </Panel>
 
-        <Panel title="直接答案" subtitle="先给结论，再给解释" className="span-2">
+        <Panel title={t("storage.panelAnswer.title")} subtitle={t("storage.panelAnswer.subtitle")} className="span-2">
           <div className="result-card">
-            <div className="result-badge">结果</div>
+            <div className="result-badge">{t("storage.resultLabel")}</div>
             <div className="result-line">{result.directAnswer}</div>
-            <div className="result-subline">操作系统常见二进制显示：约 {result.binaryDisplay}</div>
-            <div className="result-subline">差异：{formatPercent(result.differencePercent)}</div>
+            <div className="result-subline">{t("storage.resultBinaryDisplay")} {result.binaryDisplay}</div>
+            <div className="result-subline">{t("storage.resultDifference")}{formatPercent(result.differencePercent)}</div>
           </div>
 
           <div className="stat-row">
-            <StatBlock label="精确 bytes" value={formatBytes(result.exactBytes)} />
-            <StatBlock label="二进制显示" value={result.binaryDisplay} />
-            <StatBlock label="单位差异" value={formatPercent(result.differencePercent)} />
+            <StatBlock label={t("storage.statExactBytes")} value={formatBytes(result.exactBytes)} />
+            <StatBlock label={t("storage.statBinaryDisplay")} value={result.binaryDisplay} />
+            <StatBlock label={t("storage.statUnitDiff")} value={formatPercent(result.differencePercent)} />
           </div>
         </Panel>
 
-        <Panel title="单位解释" subtitle="先讲口径，再讲数字">
+        <Panel title={t("storage.panelUnitExplain.title")} subtitle={t("storage.panelUnitExplain.subtitle")}>
           <InfoBox
             tone="blue"
-            title="你现在看到的口径"
+            title={t("storage.panelUnitExplain.title")}
             text={result.unitExplanation}
           />
           <div className="note-copy">{scenarioCopy}</div>
         </Panel>
 
-        <Panel title="计算公式" subtitle="可直接复核">
-          <FormulaBlock>{`bytes = 数值 × ${state.unit} 的换算系数`}</FormulaBlock>
-          <FormulaBlock>{`二进制显示 = bytes ÷ 1024^n`}</FormulaBlock>
+        <Panel title={t("storage.panelFormula.title")} subtitle={t("storage.panelFormula.subtitle")}>
+          <FormulaBlock>{t("storage.formulaLine1")}</FormulaBlock>
+          <FormulaBlock>{t("storage.formulaLine2")}</FormulaBlock>
         </Panel>
 
-        <Panel title="现实修正" subtitle="最容易被忽略的地方">
+        <Panel title={t("storage.panelReality.title")} subtitle={t("storage.panelReality.subtitle")}>
           <InfoBox
             tone="red"
-            title="常见误区"
+            title={t("storage.realityTitle")}
             text={result.realityNote}
           />
         </Panel>
 
-        <Panel title="分享链接" subtitle="直接复制当前状态" className="span-2">
+        <Panel title={t("storage.panelShare.title")} subtitle={t("storage.panelShare.subtitle")} className="span-2">
           <ShareLink url={shareUrl} />
         </Panel>
       </div>
@@ -360,6 +354,7 @@ function StoragePage() {
 }
 
 function NetworkPage() {
+  const { t, lang } = useTranslation();
   const [state, setState] = useSyncedState("saneunits.network", NETWORK_DEFAULTS, "/network", decodeNetworkState, encodeNetworkState);
   const result = useMemo(
     () =>
@@ -370,10 +365,11 @@ function NetworkPage() {
         sizeUnit: state.sizeUnit,
         efficiency: state.efficiency,
         scenario: state.scenario,
+        locale: lang,
       }),
-    [state.bandwidthValue, state.bandwidthUnit, state.sizeValue, state.sizeUnit, state.efficiency, state.scenario],
+    [state.bandwidthValue, state.bandwidthUnit, state.sizeValue, state.sizeUnit, state.efficiency, state.scenario, lang],
   );
-  const scenarioCopy = NETWORK_SCENARIO_COPY[state.scenario] ?? NETWORK_SCENARIO_COPY.public;
+  const scenarioCopy = t(`network.scenarios.${state.scenario}`) ?? t("network.scenarios.public");
   const shareUrl = buildShareUrl("/network", {
     bandwidthValue: state.bandwidthValue,
     bandwidthUnit: state.bandwidthUnit,
@@ -386,13 +382,13 @@ function NetworkPage() {
   return (
     <section className="page">
       <PageHeader
-        title="网络带宽与传输时间"
-        description="把带宽、文件大小和现实吞吐放在一起，别再把 Mbps 当成 MB/s。"
+        title={t("network.title")}
+        description={t("network.description")}
       />
 
       <div className="calculator-grid">
-        <Panel title="输入" subtitle="带宽、文件和现实折扣">
-          <FieldRow label="带宽">
+        <Panel title={t("network.panelInput.title")} subtitle={t("network.panelInput.subtitle")}>
+          <FieldRow label={t("network.fieldBandwidth")} hint={t("network.hintBandwidth")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.bandwidthValue}
@@ -408,7 +404,7 @@ function NetworkPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label="文件大小">
+          <FieldRow label={t("network.fieldFileSize")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.sizeValue}
@@ -424,7 +420,7 @@ function NetworkPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label="场景">
+          <FieldRow label={t("network.fieldScenario")}>
             <div className="preset-wrap preset-wrap-tight">
               {NETWORK_SCENARIOS.map((scenario) => (
                 <ToggleChip
@@ -445,7 +441,7 @@ function NetworkPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label="现实折扣 %">
+          <FieldRow label={t("network.fieldEfficiency")} hint={t("network.hintEfficiency")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.efficiency}
@@ -459,7 +455,7 @@ function NetworkPage() {
           </FieldRow>
 
           <div className="preset-stack">
-            <div className="field-label">常用预设</div>
+            <div className="field-label">{t("network.fieldPresets")}</div>
             <div className="preset-wrap">
               {NETWORK_PRESETS.map((preset) => (
                 <ToggleChip
@@ -485,42 +481,42 @@ function NetworkPage() {
           </div>
         </Panel>
 
-        <Panel title="直接答案" subtitle="带宽、速度和时间" className="span-2">
+        <Panel title={t("network.panelAnswer.title")} subtitle={t("network.panelAnswer.subtitle")} className="span-2">
           <div className="result-card">
-            <div className="result-badge">结果</div>
+            <div className="result-badge">{t("network.resultLabel")}</div>
             <div className="result-line">{result.theoryLine}</div>
-            <div className="result-subline">理论传输时间：{result.theoreticalTimeLine}</div>
-            <div className="result-subline">按 {formatPercent(result.efficiency)} 有效吞吐估算：{result.effectiveTimeLine}</div>
+            <div className="result-subline">{t("network.resultTheoryTime")}{result.theoreticalTimeLine}</div>
+            <div className="result-subline">{lang === "en" ? "At " : "按 "}{formatPercent(result.efficiency)}{lang === "en" ? " effective throughput: " : " 有效吞吐估算："}{result.effectiveTimeLine}</div>
           </div>
 
           <div className="stat-row">
-            <StatBlock label="理论 MB/s" value={`${formatNumber(result.theoreticalMBps, 2)} MB/s`} />
-            <StatBlock label="理论 MiB/s" value={`${formatNumber(result.theoreticalMiBps, 2)} MiB/s`} />
-            <StatBlock label="有效时间" value={result.effectiveTimeLine} />
+            <StatBlock label={t("network.statTheoryMBs")} value={`${formatNumber(result.theoreticalMBps, 2)} MB/s`} />
+            <StatBlock label={t("network.statTheoryMiBs")} value={`${formatNumber(result.theoreticalMiBps, 2)} MiB/s`} />
+            <StatBlock label={t("network.statEffectiveTime")} value={result.effectiveTimeLine} />
           </div>
         </Panel>
 
-        <Panel title="单位解释" subtitle="别把 bit 和 byte 混了">
-          <InfoBox tone="blue" title="当前场景" text={scenarioCopy} />
+        <Panel title={t("network.panelUnitExplain.title")} subtitle={t("network.panelUnitExplain.subtitle")}>
+          <InfoBox tone="blue" title={t("network.panelInput.title")} text={scenarioCopy} />
           <div className="note-copy">
-            Mbps 是 megabit per second，MB/s 是 megabyte per second。1 byte = 8 bits。
+            {t("network.noteUnitExplain")}
           </div>
         </Panel>
 
-        <Panel title="计算公式" subtitle="可复核的那种">
-          <FormulaBlock>{`速度（MB/s） = 带宽（Mbps） ÷ 8`}</FormulaBlock>
-          <FormulaBlock>{`时间 = 文件大小 × 8 ÷ 带宽 ÷ 有效吞吐`}</FormulaBlock>
+        <Panel title={t("network.panelFormula.title")} subtitle={t("network.panelFormula.subtitle")}>
+          <FormulaBlock>{t("network.formulaLine1")}</FormulaBlock>
+          <FormulaBlock>{t("network.formulaLine2")}</FormulaBlock>
         </Panel>
 
-        <Panel title="现实修正" subtitle="实际通常会慢一点">
+        <Panel title={t("network.panelReality.title")} subtitle={t("network.panelReality.subtitle")}>
           <InfoBox
             tone="red"
-            title="常见影响因素"
+            title={t("network.realityTitle")}
             text={result.realityNote}
           />
         </Panel>
 
-        <Panel title="分享链接" subtitle="直接复制当前状态" className="span-2">
+        <Panel title={t("network.panelShare.title")} subtitle={t("network.panelShare.subtitle")} className="span-2">
           <ShareLink url={shareUrl} />
         </Panel>
       </div>
@@ -529,6 +525,7 @@ function NetworkPage() {
 }
 
 function PowerPage() {
+  const { t, lang } = useTranslation();
   const [state, setState] = useSyncedState("saneunits.power", POWER_DEFAULTS, "/power", decodePowerState, encodePowerState);
   const result = useMemo(
     () =>
@@ -537,8 +534,9 @@ function PowerPage() {
         hoursPerDay: state.hoursPerDay,
         daysPerYear: state.daysPerYear,
         price: state.price,
+        locale: lang,
       }),
-    [state.watt, state.hoursPerDay, state.daysPerYear, state.price],
+    [state.watt, state.hoursPerDay, state.daysPerYear, state.price, lang],
   );
   const shareUrl = buildShareUrl("/power", {
     watt: state.watt,
@@ -551,13 +549,13 @@ function PowerPage() {
   return (
     <section className="page">
       <PageHeader
-        title="电费与 7x24 运行成本"
-        description="把功率换成电量，再把电量换成你能感受到的成本。"
+        title={t("power.title")}
+        description={t("power.description")}
       />
 
       <div className="calculator-grid">
-        <Panel title="输入" subtitle="功率、运行时长和电价">
-          <FieldRow label="功率">
+        <Panel title={t("power.panelInput.title")} subtitle={t("power.panelInput.subtitle")}>
+          <FieldRow label={t("power.fieldWatt")} hint={t("power.hintWatt")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.watt}
@@ -569,7 +567,7 @@ function PowerPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label="每天运行小时数">
+          <FieldRow label={t("power.fieldHoursPerDay")}>
             <NumberInput
               value={state.hoursPerDay}
               min="0"
@@ -579,7 +577,7 @@ function PowerPage() {
             />
           </FieldRow>
 
-          <FieldRow label="每年运行天数">
+          <FieldRow label={t("power.fieldDaysPerYear")}>
             <NumberInput
               value={state.daysPerYear}
               min="0"
@@ -589,7 +587,7 @@ function PowerPage() {
             />
           </FieldRow>
 
-          <FieldRow label="电价">
+          <FieldRow label={t("power.fieldPrice")} hint={t("power.hintPrice")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.price}
@@ -606,7 +604,7 @@ function PowerPage() {
           </FieldRow>
 
           <div className="preset-stack">
-            <div className="field-label">常用预设</div>
+            <div className="field-label">{t("power.fieldPresets")}</div>
             <div className="preset-wrap">
               {POWER_PRESETS.map((preset) => (
                 <ToggleChip
@@ -627,45 +625,45 @@ function PowerPage() {
           </div>
         </Panel>
 
-        <Panel title="直接答案" subtitle="日、月、年都给你算好" className="span-2">
+        <Panel title={t("power.panelAnswer.title")} subtitle={t("power.panelAnswer.subtitle")} className="span-2">
           <div className="result-card">
-            <div className="result-badge">结果</div>
+            <div className="result-badge">{t("power.resultLabel")}</div>
             <div className="result-line">{result.directAnswer}</div>
-            <div className="result-subline">每日耗电：{formatNumber(result.dailyKWh, 2)} kWh</div>
-            <div className="result-subline">每年电费：{formatCurrencyAmount(result.annualCost, state.currency)}</div>
+            <div className="result-subline">{t("power.resultDaily")}{formatNumber(result.dailyKWh, 2)} kWh</div>
+            <div className="result-subline">{t("power.resultAnnual")}{formatCurrencyAmount(result.annualCost, state.currency, lang)}</div>
           </div>
 
           <div className="stat-row">
-            <StatBlock label="每日耗电" value={`${formatNumber(result.dailyKWh, 2)} kWh`} />
-            <StatBlock label="每月耗电" value={`${formatNumber(result.monthlyKWh, 2)} kWh`} />
-            <StatBlock label="每年耗电" value={`${formatNumber(result.annualKWh, 2)} kWh`} />
+            <StatBlock label={t("power.statDaily")} value={`${formatNumber(result.dailyKWh, 2)} kWh`} />
+            <StatBlock label={t("power.statMonthly")} value={`${formatNumber(result.monthlyKWh, 2)} kWh`} />
+            <StatBlock label={t("power.statAnnual")} value={`${formatNumber(result.annualKWh, 2)} kWh`} />
           </div>
         </Panel>
 
-        <Panel title="单位解释" subtitle="把功率和电量拆开">
+        <Panel title={t("power.panelUnitExplain.title")} subtitle={t("power.panelUnitExplain.subtitle")}>
           <InfoBox
             tone="blue"
-            title="口径"
-            text="W 是功率，kWh 是电量。设备越长时间开着，电量和成本就越高。"
+            title={t("power.unitExplainTitle")}
+            text={t("power.unitExplainText")}
           />
-          <div className="note-copy">月度按 30 天粗算，更适合日常估算。</div>
+          <div className="note-copy">{t("power.noteMonthly")}</div>
         </Panel>
 
-        <Panel title="计算公式" subtitle="三步就够了">
-          <FormulaBlock>{`每日耗电 = W ÷ 1000 × 每天小时数`}</FormulaBlock>
-          <FormulaBlock>{`每年耗电 = 每日耗电 × 每年天数`}</FormulaBlock>
-          <FormulaBlock>{`电费 = kWh × 电价`}</FormulaBlock>
+        <Panel title={t("power.panelFormula.title")} subtitle={t("power.panelFormula.subtitle")}>
+          <FormulaBlock>{t("power.formulaLine1")}</FormulaBlock>
+          <FormulaBlock>{t("power.formulaLine2")}</FormulaBlock>
+          <FormulaBlock>{t("power.formulaLine3")}</FormulaBlock>
         </Panel>
 
-        <Panel title="现实修正" subtitle="别只看功率铭牌">
+        <Panel title={t("power.panelReality.title")} subtitle={t("power.panelReality.subtitle")}>
           <InfoBox
             tone="red"
-            title="常见误区"
+            title={t("power.realityTitle")}
             text={result.realityNote}
           />
         </Panel>
 
-        <Panel title="分享链接" subtitle="直接复制当前状态" className="span-2">
+        <Panel title={t("power.panelShare.title")} subtitle={t("power.panelShare.subtitle")} className="span-2">
           <ShareLink url={shareUrl} />
         </Panel>
       </div>
@@ -674,6 +672,7 @@ function PowerPage() {
 }
 
 function VideoPage() {
+  const { t, lang } = useTranslation();
   const [state, setState] = useSyncedState("saneunits.video", VIDEO_DEFAULTS, "/video", decodeVideoState, encodeVideoState);
   const result = useMemo(
     () =>
@@ -688,6 +687,7 @@ function VideoPage() {
         audioBitrateValue: state.audioBitrateValue,
         audioBitrateUnit: state.audioBitrateUnit,
         overheadPercent: state.overheadPercent,
+        locale: lang,
       }),
     [
       state.mode,
@@ -700,6 +700,7 @@ function VideoPage() {
       state.audioBitrateValue,
       state.audioBitrateUnit,
       state.overheadPercent,
+      lang,
     ],
   );
 
@@ -720,16 +721,18 @@ function VideoPage() {
   const solvingDuration = state.mode === "duration";
   const solvingSize = state.mode === "size";
 
+  const solvingLabel = t("video.solvingLabel");
+
   return (
     <section className="page">
       <PageHeader
-        title="视频码率与文件大小"
-        description="码率、时长、文件大小——知道两个就能算第三个，音频和封装开销也不忘。"
+        title={t("video.title")}
+        description={t("video.description")}
       />
 
       <div className="calculator-grid">
-        <Panel title="输入" subtitle="选择求解目标，填入已知量">
-          <FieldRow label="求解目标">
+        <Panel title={t("video.panelInput.title")} subtitle={t("video.panelInput.subtitle")}>
+          <FieldRow label={t("video.fieldTarget")}>
             <div className="preset-wrap preset-wrap-tight">
               {VIDEO_TARGET_OPTIONS.map((target) => (
                 <ToggleChip
@@ -743,7 +746,7 @@ function VideoPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label={solvingBitrate ? "视频码率（求解中）" : "视频码率"}>
+          <FieldRow label={(solvingBitrate ? t("video.fieldVideoBitrate") + solvingLabel : t("video.fieldVideoBitrate"))} hint={t("video.hintBitrate")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.bitrateValue}
@@ -761,7 +764,7 @@ function VideoPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label={solvingDuration ? "时长（求解中）" : "时长"}>
+          <FieldRow label={(solvingDuration ? t("video.fieldDuration") + solvingLabel : t("video.fieldDuration"))} hint={t("video.hintDuration")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.durationValue}
@@ -779,7 +782,7 @@ function VideoPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label={solvingSize ? "文件大小（求解中）" : "文件大小"}>
+          <FieldRow label={(solvingSize ? t("video.fieldFileSize") + solvingLabel : t("video.fieldFileSize"))}>
             <div className="inline-fields">
               <NumberInput
                 value={state.sizeValue}
@@ -797,7 +800,7 @@ function VideoPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label="音频码率">
+          <FieldRow label={t("video.fieldAudioBitrate")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.audioBitrateValue}
@@ -813,7 +816,7 @@ function VideoPage() {
             </div>
           </FieldRow>
 
-          <FieldRow label="封装开销 %">
+          <FieldRow label={t("video.fieldOverhead")} hint={t("video.hintOverhead")}>
             <div className="inline-fields">
               <NumberInput
                 value={state.overheadPercent}
@@ -827,7 +830,7 @@ function VideoPage() {
           </FieldRow>
 
           <div className="preset-stack">
-            <div className="field-label">常用预设</div>
+            <div className="field-label">{t("video.fieldPresets")}</div>
             <div className="preset-wrap">
               {VIDEO_PRESETS.map((preset) => (
                 <ToggleChip
@@ -857,9 +860,9 @@ function VideoPage() {
           </div>
         </Panel>
 
-        <Panel title="直接答案" subtitle={`当前模式：${result.modeLabel}`} className="span-2">
+        <Panel title={t("video.panelAnswer.title")} subtitle={`${t("video.panelAnswer.subtitle")}${result.modeLabel}`} className="span-2">
           <div className="result-card">
-            <div className="result-badge">结果</div>
+            <div className="result-badge">{t("video.resultLabel")}</div>
             <div className="result-line">{result.directAnswer}</div>
             <div className="result-subline">{result.secondaryLine}</div>
             {result.warning ? (
@@ -868,29 +871,29 @@ function VideoPage() {
           </div>
 
           <div className="stat-row">
-            <StatBlock label="视频码率" value={formatBitrate(result.displayVideoBps)} />
-            <StatBlock label="时长" value={formatDuration(result.displayDurationSeconds)} />
+            <StatBlock label={t("video.statVideoBitrate")} value={formatBitrate(result.displayVideoBps)} />
+            <StatBlock label={t("video.statDuration")} value={formatDuration(result.displayDurationSeconds, lang)} />
             <StatBlock
-              label="文件大小"
+              label={t("video.statFileSize")}
               value={`${formatDecimalSize(result.displaySizeBytes)} / ${formatCompactSize(result.displaySizeBytes)}`}
             />
           </div>
         </Panel>
 
-        <Panel title="单位解释" subtitle="bit 和 byte 的口径差异">
-          <InfoBox tone="blue" title="口径" text={result.unitExplanation} />
+        <Panel title={t("video.panelUnitExplain.title")} subtitle={t("video.panelUnitExplain.subtitle")}>
+          <InfoBox tone="blue" title={t("video.panelUnitExplain.title")} text={result.unitExplanation} />
           <div className="note-copy">{result.summary}</div>
         </Panel>
 
-        <Panel title="计算公式" subtitle="可直接复核">
+        <Panel title={t("video.panelFormula.title")} subtitle={t("video.panelFormula.subtitle")}>
           <FormulaBlock>{result.formula}</FormulaBlock>
         </Panel>
 
-        <Panel title="现实修正" subtitle="估算不是真值">
-          <InfoBox tone="red" title="常见影响因素" text={result.realityNote} />
+        <Panel title={t("video.panelReality.title")} subtitle={t("video.panelReality.subtitle")}>
+          <InfoBox tone="red" title={t("video.realityTitle")} text={result.realityNote} />
         </Panel>
 
-        <Panel title="分享链接" subtitle="直接复制当前状态" className="span-2">
+        <Panel title={t("video.panelShare.title")} subtitle={t("video.panelShare.subtitle")} className="span-2">
           <ShareLink url={shareUrl} />
         </Panel>
       </div>
@@ -899,35 +902,36 @@ function VideoPage() {
 }
 
 function AboutPage() {
+  const { t } = useTranslation();
+
   return (
     <section className="page">
       <PageHeader
-        title="关于 SaneUnits"
-        description="它不是普通单位换算器，而是一个单位语义解释器和现实估算器。"
+        title={t("about.title")}
+        description={t("about.description")}
       />
 
       <div className="about-grid">
-        <Panel title="产品原则" subtitle="这件事为什么要存在">
+        <Panel title={t("about.panelWhat.title")} subtitle={t("about.panelWhat.subtitle")}>
           <div className="stacked-copy">
-            <p>准确换算结果只是起点。</p>
-            <p>更重要的是把单位差异、公式和现实损耗解释清楚。</p>
-            <p>普通用户能看懂，工程用户不会觉得敷衍。</p>
+            <p>{t("about.whatP1")}</p>
+            <p>{t("about.whatP2")}</p>
+            <p>{t("about.whatP3")}</p>
           </div>
         </Panel>
 
-        <Panel title="隐私" subtitle="默认不收集输入内容">
+        <Panel title={t("about.panelHow.title")} subtitle={t("about.panelHow.subtitle")}>
           <div className="stacked-copy">
-            <p>所有计算都在浏览器本地完成。</p>
-            <p>状态通过 URL query 分享，偏好通过 localStorage 保存。</p>
-            <p>没有账号、没有数据库、没有上传。</p>
+            <p>{t("about.howP1")}</p>
+            <p>{t("about.howP2")}</p>
           </div>
         </Panel>
 
-        <Panel title="非目标" subtitle="第一版先不做这些">
+        <Panel title={t("about.panelPrivacy.title")} subtitle={t("about.panelPrivacy.subtitle")}>
           <div className="stacked-copy">
-            <p>账号系统、历史同步、多用户协作。</p>
-            <p>需要实时价格 API 的电价系统。</p>
-            <p>复杂到失焦的全量单位百科。</p>
+            <p>{t("about.privacyP1")}</p>
+            <p>{t("about.privacyP2")}</p>
+            <p>{t("about.privacyP3")}</p>
           </div>
         </Panel>
       </div>
@@ -991,10 +995,18 @@ function FormulaBlock({ children }) {
   return <div className="formula-block">{children}</div>;
 }
 
-function FieldRow({ label, children }) {
+function FieldRow({ label, children, hint }) {
   return (
     <label className="field-row">
-      <span className="field-label">{label}</span>
+      <span className="field-label">
+        {label}
+        {hint ? (
+          <span className="field-hint">
+            <span className="field-hint-icon" aria-hidden="true">i</span>
+            <span className="field-hint-popup">{hint}</span>
+          </span>
+        ) : null}
+      </span>
       {children}
     </label>
   );
@@ -1039,16 +1051,17 @@ function SelectInput({ value, onChange, options, ...props }) {
 }
 
 function ShareLink({ url }) {
-  const [copyState, setCopyState] = useState("复制链接");
+  const { t } = useTranslation();
+  const [copyState, setCopyState] = useState("copy");
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      setCopyState("已复制");
-      window.setTimeout(() => setCopyState("复制链接"), 1800);
+      setCopyState("copied");
+      window.setTimeout(() => setCopyState("copy"), 1800);
     } catch {
-      setCopyState("复制失败");
-      window.setTimeout(() => setCopyState("复制链接"), 1800);
+      setCopyState("copyFailed");
+      window.setTimeout(() => setCopyState("copy"), 1800);
     }
   };
 
@@ -1056,7 +1069,7 @@ function ShareLink({ url }) {
     <div className="share-link">
       <input className="input share-input" value={url} readOnly />
       <button type="button" className="button" onClick={handleCopy}>
-        {copyState}
+        {t(`common.${copyState}`)}
       </button>
     </div>
   );
@@ -1328,4 +1341,4 @@ const NETWORK_PRESETS = [
   },
 ];
 
-export { App };
+export { AppRoot as App };

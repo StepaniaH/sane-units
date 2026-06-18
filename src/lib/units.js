@@ -236,27 +236,31 @@ export function formatDecimalSize(bytes, digits = 2) {
   return `${formatNumber(bytes / chosen.multiplier, digits)} ${chosen.suffix}`;
 }
 
-export function formatCurrencyAmount(value, currency) {
-  const labelMap = {
-    CNY: "元",
-    USD: "美元",
-    EUR: "欧元",
-  };
+export function formatCurrencyAmount(value, currency, locale = "zh-CN") {
+  const labelMap = locale === "en"
+    ? { CNY: "CNY", USD: "USD", EUR: "EUR" }
+    : { CNY: "元", USD: "美元", EUR: "欧元" };
   return `${formatNumber(value, 2)} ${labelMap[currency] ?? currency}`;
 }
 
-export function formatDuration(seconds) {
+export function formatDuration(seconds, locale = "zh-CN") {
   const total = Math.max(0, Math.round(seconds));
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const secs = total % 60;
 
-  const parts = [];
-  if (hours > 0) parts.push(`${hours} 小时`);
-  if (hours > 0 || minutes > 0) parts.push(`${minutes} 分钟`);
-  if (hours === 0 && minutes === 0) parts.push(`${secs} 秒`);
+  const en = locale === "en";
+  const hLabel = en ? "hr" : "小时";
+  const mLabel = en ? "min" : "分钟";
+  const sLabel = en ? "sec" : "秒";
+  const approx = en ? "~" : "约";
 
-  return `约 ${parts.join(" ")}`;
+  const parts = [];
+  if (hours > 0) parts.push(`${hours} ${hLabel}`);
+  if (hours > 0 || minutes > 0) parts.push(`${minutes} ${mLabel}`);
+  if (hours === 0 && minutes === 0) parts.push(`${secs} ${sLabel}`);
+
+  return `${approx} ${parts.join(" ")}`;
 }
 
 export function formatPercent(value) {
@@ -272,7 +276,7 @@ export function storageBinaryBytesFor(value, unit) {
   return value * spec.binaryMultiplier;
 }
 
-export function calculateStorage(value, unit) {
+export function calculateStorage(value, unit, locale = "zh-CN") {
   const safeValue = Number.isFinite(value) ? value : 0;
   const spec = getStorageSpec(unit);
   const exactBytes = safeValue * storageMultiplier(unit);
@@ -283,6 +287,8 @@ export function calculateStorage(value, unit) {
     ? 0
     : Math.abs((binaryEquivalentBytes - decimalBytes) / decimalBytes) * 100;
 
+  const en = locale === "en";
+
   return {
     exactBytes,
     directAnswer: `${formatNumber(safeValue, 6)} ${spec.value} = ${formatBytes(exactBytes)} bytes`,
@@ -291,12 +297,16 @@ export function calculateStorage(value, unit) {
     binaryEquivalentBytes,
     differencePercent,
     decimalDisplay: `${formatNumber(safeValue, 6)} ${spec.value}`,
-    formula: `bytes = 数值 × ${spec.value} 的换算系数`,
     unitExplanation: spec.value.includes("i")
-      ? `你选的是二进制单位 ${spec.value}，操作系统和一些工具通常用它来显示容量。`
-      : `你选的是十进制单位 ${spec.value}，厂商标称容量通常按这套规则。`,
-    realityNote:
-      "TB / GB 这类单位按十进制计量，TiB / GiB 这类单位按二进制计量；看起来少掉的容量，通常只是单位规则不同。",
+      ? (en
+        ? `You selected the binary unit ${spec.value}, which operating systems and tools commonly use to display capacity.`
+        : `你选的是二进制单位 ${spec.value}，操作系统和一些工具通常用它来显示容量。`)
+      : (en
+        ? `You selected the decimal unit ${spec.value}, which manufacturers typically use for advertised capacity.`
+        : `你选的是十进制单位 ${spec.value}，厂商标称容量通常按这套规则。`),
+    realityNote: en
+      ? "TB/GB are decimal units; TiB/GiB are binary units. The \"missing\" capacity is usually just a difference in numbering systems."
+      : "TB / GB 这类单位按十进制计量，TiB / GiB 这类单位按二进制计量；看起来少掉的容量，通常只是单位规则不同。",
     scenarioLabel: STORAGE_SCENARIOS.find((item) => item.value === "drive")?.label ?? "硬盘 / SSD 厂商标称",
   };
 }
@@ -373,6 +383,7 @@ export function calculateVideo({
   audioBitrateValue,
   audioBitrateUnit,
   overheadPercent,
+  locale = "zh-CN",
 }) {
   const safeMode = VIDEO_TARGET_OPTIONS.some((item) => item.value === mode) ? mode : "size";
   const safeBitrateValue = Number.isFinite(bitrateValue) ? bitrateValue : 0;
@@ -401,27 +412,25 @@ export function calculateVideo({
   } else if (safeMode === "bitrate") {
     solvedBitrateBps = durationSeconds > 0 ? sizeBytes * 8 / (durationSeconds * overheadFactor) - audioBps : 0;
     if (solvedBitrateBps < 0) {
-      warning = "当前文件大小和时长不足以覆盖音频与封装开销，视频码率已钳到 0。";
+      warning = locale === "en"
+        ? "File size and duration are too small to cover audio and container overhead — video bitrate clamped to 0."
+        : "当前文件大小和时长不足以覆盖音频与封装开销，视频码率已钳到 0。";
       solvedBitrateBps = 0;
     }
   }
 
+  const en = locale === "en";
+
   const modeLabelMap = {
-    size: "文件大小",
-    duration: "时长",
-    bitrate: "码率",
+    size: en ? "File Size" : "文件大小",
+    duration: en ? "Duration" : "时长",
+    bitrate: en ? "Bitrate" : "码率",
   };
 
   const solvedLabelMap = {
     size: formatSizeUnits(solvedSizeBytes),
-    duration: formatDuration(solvedDurationSeconds),
+    duration: formatDuration(solvedDurationSeconds, locale),
     bitrate: formatBitrate(solvedBitrateBps),
-  };
-
-  const modeExplanationMap = {
-    size: "给定码率、时长、音频和封装开销，算出最终文件大小。",
-    duration: "给定码率、文件大小、音频和封装开销，算出能录多长。",
-    bitrate: "给定文件大小和时长，倒推出视频码率需要多高。",
   };
 
   const formulaMap = {
@@ -430,16 +439,34 @@ export function calculateVideo({
     bitrate: "视频码率 = 文件大小 × 8 ÷ [时长 × (1 + 封装开销)] - 音频码率",
   };
 
+  const formulaMapEn = {
+    size: "File Size = (Video Bitrate + Audio Bitrate) × Duration × (1 + Overhead) ÷ 8",
+    duration: "Duration = File Size × 8 ÷ [(Video Bitrate + Audio Bitrate) × (1 + Overhead)]",
+    bitrate: "Video Bitrate = File Size × 8 ÷ [Duration × (1 + Overhead)] − Audio Bitrate",
+  };
+
   const realityMap = {
-    size: "实际文件大小还会受编码效率、关键帧、字幕、章节、元数据和封装格式影响。",
-    duration: "实际可录时长会受编码效率、画质目标和设备峰值码率限制。",
-    bitrate: "实际视频码率会因编码器、场景复杂度和目标画质而波动，结果是工程估算，不是像素级真值。",
+    size: en
+      ? "Actual file size is also affected by encoding efficiency, keyframes, subtitles, chapters, metadata, and container format."
+      : "实际文件大小还会受编码效率、关键帧、字幕、章节、元数据和封装格式影响。",
+    duration: en
+      ? "Actual recordable duration is limited by encoding efficiency, quality targets, and device peak bitrate."
+      : "实际可录时长会受编码效率、画质目标和设备峰值码率限制。",
+    bitrate: en
+      ? "Actual video bitrate varies with encoder, scene complexity, and target quality — result is an engineering estimate, not pixel-accurate truth."
+      : "实际视频码率会因编码器、场景复杂度和目标画质而波动，结果是工程估算，不是像素级真值。",
   };
 
   const solvedSummaryMap = {
-    size: `视频 ${formatBitrate(videoBps)} + 音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
-    duration: `视频 ${formatBitrate(videoBps)} + 音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
-    bitrate: `文件 ${formatSizeUnits(sizeBytes)}，时长 ${formatDuration(durationSeconds)}，音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
+    size: en
+      ? `Video ${formatBitrate(videoBps)} + Audio ${formatBitrate(audioBps)}, overhead ${formatNumber(safeOverhead, 2)}%`
+      : `视频 ${formatBitrate(videoBps)} + 音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
+    duration: en
+      ? `Video ${formatBitrate(videoBps)} + Audio ${formatBitrate(audioBps)}, overhead ${formatNumber(safeOverhead, 2)}%`
+      : `视频 ${formatBitrate(videoBps)} + 音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
+    bitrate: en
+      ? `File ${formatSizeUnits(sizeBytes)}, Duration ${formatDuration(durationSeconds, locale)}, Audio ${formatBitrate(audioBps)}, overhead ${formatNumber(safeOverhead, 2)}%`
+      : `文件 ${formatSizeUnits(sizeBytes)}，时长 ${formatDuration(durationSeconds, locale)}，音频 ${formatBitrate(audioBps)}，封装开销 ${formatNumber(safeOverhead, 2)}%`,
   };
 
   return {
@@ -460,21 +487,30 @@ export function calculateVideo({
     summary: solvedSummaryMap[safeMode],
     directAnswer:
       safeMode === "size"
-        ? `约 ${formatSizeUnits(solvedSizeBytes)}`
+        ? `${en ? "~" : "约"} ${formatSizeUnits(solvedSizeBytes)}`
         : safeMode === "duration"
-          ? formatDuration(solvedDurationSeconds)
-          : `约 ${formatBitrate(solvedBitrateBps)}`,
+          ? formatDuration(solvedDurationSeconds, locale)
+          : `${en ? "~" : "约"} ${formatBitrate(solvedBitrateBps)}`,
     secondaryLine:
       safeMode === "size"
-        ? `总码率：${formatBitrate(totalBps)}，含封装后按 ${formatBitrate(totalBitrateWithOverhead)} 计`
+        ? (en
+          ? `Total bitrate: ${formatBitrate(totalBps)}, with overhead: ${formatBitrate(totalBitrateWithOverhead)}`
+          : `总码率：${formatBitrate(totalBps)}，含封装后按 ${formatBitrate(totalBitrateWithOverhead)} 计`)
         : safeMode === "duration"
-          ? `总码率：${formatBitrate(totalBps)}，含封装后按 ${formatBitrate(totalBitrateWithOverhead)} 计`
+          ? (en
+            ? `Total bitrate: ${formatBitrate(totalBps)}, with overhead: ${formatBitrate(totalBitrateWithOverhead)}`
+            : `总码率：${formatBitrate(totalBps)}，含封装后按 ${formatBitrate(totalBitrateWithOverhead)} 计`)
           : durationSeconds > 0
-            ? `总需求码率：${formatBitrate(sizeBytes * 8 / (durationSeconds * overheadFactor))}（含音频前）`
-            : "请先填写有效的时长，才能反推码率。",
-    formula: formulaMap[safeMode],
-    unitExplanation:
-      "Mbps / Kbps 是 bit 口径，MB / GB 是 byte 口径；音频码率和封装开销也会消耗最终空间。",
+            ? (en
+              ? `Required total bitrate: ${formatBitrate(sizeBytes * 8 / (durationSeconds * overheadFactor))} (before audio)`
+              : `总需求码率：${formatBitrate(sizeBytes * 8 / (durationSeconds * overheadFactor))}（含音频前）`)
+            : (en
+              ? "Please fill in a valid duration to calculate bitrate."
+              : "请先填写有效的时长，才能反推码率。"),
+    formula: en ? formulaMapEn[safeMode] : formulaMap[safeMode],
+    unitExplanation: en
+      ? "Mbps/Kbps are bit-based; MB/GB are byte-based. Audio bitrate and container overhead also consume final space."
+      : "Mbps / Kbps 是 bit 口径，MB / GB 是 byte 口径；音频码率和封装开销也会消耗最终空间。",
     realityNote: realityMap[safeMode],
     warning,
     overheadFactor,
@@ -488,6 +524,7 @@ export function calculateNetwork({
   sizeUnit,
   efficiency,
   scenario,
+  locale = "zh-CN",
 }) {
   const safeBandwidthValue = Number.isFinite(bandwidthValue) ? bandwidthValue : 0;
   const safeSizeValue = Number.isFinite(sizeValue) ? sizeValue : 0;
@@ -501,6 +538,8 @@ export function calculateNetwork({
   const effectiveSeconds = safeEfficiency > 0 ? theoreticalSeconds / (safeEfficiency / 100) : 0;
   const scenarioMeta = NETWORK_SCENARIOS.find((item) => item.value === scenario) ?? NETWORK_SCENARIOS[2];
 
+  const en = locale === "en";
+
   return {
     bandwidthBps: bps,
     bytesPerSecond,
@@ -510,16 +549,17 @@ export function calculateNetwork({
     theoreticalSeconds,
     effectiveSeconds,
     theoryLine: `${formatNumber(safeBandwidthValue, 6)} ${bandwidthUnit} = ${formatNumber(theoreticalMBps, 2)} MB/s ≈ ${formatNumber(theoreticalMiBps, 2)} MiB/s`,
-    theoreticalTimeLine: formatDuration(theoreticalSeconds),
-    effectiveTimeLine: formatDuration(effectiveSeconds),
-    formula: `time = 文件大小 × 8 ÷ 带宽 ÷ 有效吞吐`,
-    realityNote: `${scenarioMeta.label} 通常不是理论 100%：协议开销、磁盘速度、Wi‑Fi、VPN、服务端限速和链路拥塞都会拉低实际速度。`,
+    theoreticalTimeLine: formatDuration(theoreticalSeconds, locale),
+    effectiveTimeLine: formatDuration(effectiveSeconds, locale),
+    realityNote: en
+      ? `${scenarioMeta.label} is typically not 100% theoretical: protocol overhead, disk speed, Wi‑Fi, VPN, server-side limits, and link congestion all reduce actual speed.`
+      : `${scenarioMeta.label} 通常不是理论 100%：协议开销、磁盘速度、Wi‑Fi、VPN、服务端限速和链路拥塞都会拉低实际速度。`,
     scenarioLabel: scenarioMeta.label,
     efficiency: safeEfficiency,
   };
 }
 
-export function calculatePower({ watt, hoursPerDay, daysPerYear, price }) {
+export function calculatePower({ watt, hoursPerDay, daysPerYear, price, locale = "zh-CN" }) {
   const safeWatt = Number.isFinite(watt) ? watt : 0;
   const safeHours = Number.isFinite(hoursPerDay) ? hoursPerDay : 0;
   const safeDays = Number.isFinite(daysPerYear) ? daysPerYear : 0;
@@ -532,6 +572,9 @@ export function calculatePower({ watt, hoursPerDay, daysPerYear, price }) {
   const monthlyCost = monthlyKWh * safePrice;
   const annualCost = annualKWh * safePrice;
 
+  const en = locale === "en";
+  const daysLabel = en ? "days" : "天";
+
   return {
     dailyKWh,
     monthlyKWh,
@@ -539,10 +582,13 @@ export function calculatePower({ watt, hoursPerDay, daysPerYear, price }) {
     dailyCost,
     monthlyCost,
     annualCost,
-    formula: `kWh = W ÷ 1000 × 每天小时数 × 天数`,
-    directAnswer: `${formatNumber(safeWatt, 6)}W × ${formatNumber(safeHours, 6)}h × ${formatNumber(safeDays, 6)} 天`,
-    realityNote:
-      "W 是功率，kWh 是电量。电费按 kWh 计，不是按 W 计；月度这里按 30 天粗算。",
+    formula: en
+      ? "kWh = W ÷ 1000 × hours per day × days"
+      : "kWh = W ÷ 1000 × 每天小时数 × 天数",
+    directAnswer: `${formatNumber(safeWatt, 6)}W × ${formatNumber(safeHours, 6)}h × ${formatNumber(safeDays, 6)} ${daysLabel}`,
+    realityNote: en
+      ? "W is power, kWh is energy. Electricity is billed per kWh, not per W. Monthly estimates use 30 days."
+      : "W 是功率，kWh 是电量。电费按 kWh 计，不是按 W 计；月度这里按 30 天粗算。",
   };
 }
 
