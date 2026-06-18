@@ -164,9 +164,9 @@ const TRANSLATIONS = {
         custom: "自定义折扣适合你已经知道环境表现的情况。",
       },
       examples: {
-        movie: "一部 8GB 高清电影 → 约 {0}",
-        episode: "一集 1GB 1080p 剧集 → 约 {0}",
-        song: "一首 30MB 无损音乐 → 约 {0}",
+        movie: "一部 8GB 高清电影 → {0}",
+        episode: "一集 1GB 1080p 剧集 → {0}",
+        song: "一首 30MB 无损音乐 → {0}",
       },
     },
     video: {
@@ -490,9 +490,9 @@ const TRANSLATIONS = {
           "Custom discount for when you already know your environment's performance.",
       },
       examples: {
-        movie: "One 8GB HD movie → ~{0}",
-        episode: "One 1GB 1080p episode → ~{0}",
-        song: "One 30MB lossless track → ~{0}",
+        movie: "One 8GB HD movie → {0}",
+        episode: "One 1GB 1080p episode → {0}",
+        song: "One 30MB lossless track → {0}",
       },
     },
     video: {

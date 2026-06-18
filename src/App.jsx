@@ -353,15 +353,19 @@ function StoragePage() {
 
         <Panel title={t("storage.panelExamples.title")} subtitle={t("storage.panelExamples.subtitle")}>
           <div className="examples-list">
-            <div className="example-item">
-              <span>{t("storage.examples.movie").replace("{0}", formatExampleCount(result.exactBytes / (8 * 1024 ** 3)))}</span>
-            </div>
-            <div className="example-item">
-              <span>{t("storage.examples.photo").replace("{0}", formatExampleCount(result.exactBytes / (4 * 1024 ** 2)))}</span>
-            </div>
-            <div className="example-item">
-              <span>{t("storage.examples.song").replace("{0}", formatExampleCount(result.exactBytes / (10 * 1024 ** 2)))}</span>
-            </div>
+            {[
+              ["movie", result.exactBytes / (8 * 1024 ** 3)],
+              ["photo", result.exactBytes / (4 * 1024 ** 2)],
+              ["song", result.exactBytes / (10 * 1024 ** 2)],
+            ].map(([key, val]) => {
+              const count = formatExampleCount(val);
+              if (!count) return null;
+              return (
+                <div className="example-item" key={key}>
+                  <span>{t(`storage.examples.${key}`).replace("{0}", count)}</span>
+                </div>
+              );
+            })}
           </div>
         </Panel>
 
@@ -538,15 +542,19 @@ function NetworkPage() {
 
         <Panel title={t("network.panelExamples.title")} subtitle={t("network.panelExamples.subtitle")}>
           <div className="examples-list">
-            <div className="example-item">
-              <span>{t("network.examples.movie").replace("{0}", formatDuration((8 * 1024 ** 3 * 8) / (result.bandwidthBps * result.efficiency / 100)))}</span>
-            </div>
-            <div className="example-item">
-              <span>{t("network.examples.episode").replace("{0}", formatDuration((1 * 1024 ** 3 * 8) / (result.bandwidthBps * result.efficiency / 100)))}</span>
-            </div>
-            <div className="example-item">
-              <span>{t("network.examples.song").replace("{0}", formatDuration((30 * 1024 ** 2 * 8) / (result.bandwidthBps * result.efficiency / 100)))}</span>
-            </div>
+            {[
+              ["movie", 8 * 1024 ** 3],
+              ["episode", 1 * 1024 ** 3],
+              ["song", 30 * 1024 ** 2],
+            ].map(([key, sizeBytes]) => {
+              const secs = (sizeBytes * 8) / (result.bandwidthBps * result.efficiency / 100);
+              if (secs < 1) return null;
+              return (
+                <div className="example-item" key={key}>
+                  <span>{t(`network.examples.${key}`).replace("{0}", formatDuration(secs, lang))}</span>
+                </div>
+              );
+            })}
           </div>
         </Panel>
 
@@ -699,15 +707,20 @@ function PowerPage() {
 
         <Panel title={t("power.panelExamples.title")} subtitle={t("power.panelExamples.subtitle")}>
           <div className="examples-list">
-            <div className="example-item">
-              <span>{t("power.examples.kwh").replace("{0}", formatNumber(result.annualKWh, 1))}</span>
-            </div>
-            <div className="example-item">
-              <span>{t("power.examples.ac").replace("{0}", formatExampleCount(result.annualKWh / 2))}</span>
-            </div>
-            <div className="example-item">
-              <span>{t("power.examples.led").replace("{0}", formatExampleCount(result.annualKWh / (0.01 * 24)))}</span>
-            </div>
+            {(() => {
+              const items = [];
+              const kwh = formatNumber(result.annualKWh, 1);
+              if (result.annualKWh > 0) items.push(["kwh", kwh]);
+              const ac = formatExampleCount(result.annualKWh / 2);
+              if (ac) items.push(["ac", ac]);
+              const led = formatExampleCount(result.annualKWh / (0.01 * 24));
+              if (led) items.push(["led", led]);
+              return items.map(([key, val]) => (
+                <div className="example-item" key={key}>
+                  <span>{t(`power.examples.${key}`).replace("{0}", val)}</span>
+                </div>
+              ));
+            })()}
           </div>
         </Panel>
 
@@ -943,19 +956,27 @@ function VideoPage() {
 
         <Panel title={t("video.panelExamples.title")} subtitle={t("video.panelExamples.subtitle")}>
           <div className="examples-list">
-            {state.mode === "size" ? (
-              <div className="example-item">
-                <span>{t("video.examples.movie").replace("{0}", formatExampleCount(result.solvedSizeBytes / (8 * 1024 ** 3)))}</span>
-              </div>
-            ) : null}
-            {state.mode === "duration" ? (
-              <div className="example-item">
-                <span>{t("video.examples.episode").replace("{0}", formatExampleCount(result.solvedDurationSeconds / (45 * 60)))}</span>
-              </div>
-            ) : null}
+            {state.mode === "size" ? (() => {
+              const count = formatExampleCount(result.solvedSizeBytes / (8 * 1024 ** 3));
+              if (!count) return null;
+              return (
+                <div className="example-item">
+                  <span>{t("video.examples.movie").replace("{0}", count)}</span>
+                </div>
+              );
+            })() : null}
+            {state.mode === "duration" ? (() => {
+              const count = formatExampleCount(result.solvedDurationSeconds / (45 * 60));
+              if (!count) return null;
+              return (
+                <div className="example-item">
+                  <span>{t("video.examples.episode").replace("{0}", count)}</span>
+                </div>
+              );
+            })() : null}
             {state.mode === "bitrate" && result.solvedBitrateBps > 0 ? (
               <div className="example-item">
-                <span>{t("video.examples.hourSize").replace("{0}", (() => { const bytes = (result.displayVideoBps * 3600 * result.overheadFactor) / 8; return formatDecimalSize(bytes, 2) + " / " + formatCompactSize(bytes, 2); })())}</span>
+                <span>{t("video.examples.hourSize").replace("{0}", (() => { const bytes = (result.displayVideoBps * 3600 * result.overheadFactor) / 8; if (bytes < 1024 * 1024) return "< 1 MB"; return formatDecimalSize(bytes, 2) + " / " + formatCompactSize(bytes, 2); })())}</span>
               </div>
             ) : null}
           </div>
@@ -1336,6 +1357,8 @@ function normalizeRoute(pathname) {
 }
 
 function formatExampleCount(n) {
+  if (!Number.isFinite(n) || n <= 0) return null;
+  if (n < 0.5) return "< 1";
   return Math.round(n).toLocaleString();
 }
 
